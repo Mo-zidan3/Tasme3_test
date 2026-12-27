@@ -10,11 +10,14 @@ import com.iqraa.core.session.PipelineEngine
 import com.iqraa.core.session.ReciteSession
 import com.iqraa.core.session.SessionEvent
 import com.iqraa.core.session.SessionLifecycle
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
@@ -28,6 +31,7 @@ class ReciteViewModel(
     private val engine: PipelineEngine,
     private val capture: ChunkSource,
     private val lifecycle: SessionLifecycle = SessionLifecycle(),
+    private val captureDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     data class UiState(
         val lifecycle: com.iqraa.core.session.LifecycleState,
@@ -89,9 +93,11 @@ class ReciteViewModel(
         }
         _state.value = _state.value.copy(micError = false)
         captureJob?.cancel()
+        // §6.2: never block main — AudioRecord.readChunk() is a blocking native call.
         captureJob =
-            viewModelScope.launch {
+            viewModelScope.launch(captureDispatcher) {
                 while (
+                    isActive &&
                     lifecycle.state.value is com.iqraa.core.session.LifecycleState.Active &&
                     capture.state == AudioCapture.State.RECORDING
                 ) {

@@ -136,12 +136,14 @@ class ReciteFlowViewModel
                         )
                     configHashInUse = config.hashCode().toString()
                     val (p, vm) =
-                        pipelineFactory.build(
-                            recognizer = recognizer,
-                            expected = expected,
-                            config = config,
-                            chunkSource = chunkSources.newSource(),
-                        )
+                        withContext(Dispatchers.IO) {
+                            pipelineFactory.build(
+                                recognizer = recognizer,
+                                expected = expected,
+                                config = config,
+                                chunkSource = chunkSources.newSource(),
+                            )
+                        }
                     pipeline = p
                     recite = vm
                     startedAt = System.currentTimeMillis()
@@ -209,6 +211,12 @@ class ReciteFlowViewModel
                 sessionId = sessions.checkpoint(sessionEntity(ended = true, summary), flagsFor(p.session.updates.value))
                 _state.value = ReciteUiState.Ended(summary, sessionId)
             }
+        }
+
+        override fun onCleared() {
+            recite?.stop()
+            pipeline?.vad?.close()
+            super.onCleared()
         }
 
         private fun observeSession(
