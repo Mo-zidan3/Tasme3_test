@@ -82,53 +82,84 @@ fun AppRoot(mainViewModel: MainViewModel = hiltViewModel()) {
                     startDestination = if (s.startOnboarding) "onboarding" else "reader",
                     modifier = Modifier.padding(padding),
                 ) {
-                    composable("onboarding") {
-                        OnboardingScreen(
-                            onGranted = {
-                                mainViewModel.markOnboardingDone()
-                                nav.navigate("reader") { popUpTo("onboarding") { inclusive = true } }
-                            },
-                            onDeclined = {
-                                mainViewModel.markOnboardingDone()
-                                nav.navigate("reader") { popUpTo("onboarding") { inclusive = true } }
-                            },
-                        )
-                    }
-                    composable("reader") { ReaderRoute(nav) }
-                    composable("range/{surah}") { entry -> RangePickerRoute(entry, nav) }
-                    composable(
-                        "recite/{surah}/{from}/{to}/{mode}",
-                        arguments =
-                            listOf(
-                                navArgument("surah") { type = NavType.IntType },
-                                navArgument("from") { type = NavType.IntType },
-                                navArgument("to") { type = NavType.IntType },
-                                navArgument("mode") { type = NavType.StringType },
-                            ),
-                    ) { _ -> ReciteRoute(nav) }
-                    composable(
-                        "summary/{sessionId}",
-                        arguments = listOf(navArgument("sessionId") { type = NavType.LongType }),
-                    ) { _ -> SummaryRoute(nav) }
-                    composable("history") { HistoryRoute(nav) }
-                    composable("settings") { SettingsRoute(nav) }
-                    composable("about") {
-                        AboutScreen(
-                            noticeFiles =
-                                listOf(
-                                    "CC-BY-3.0-Tanzil.txt",
-                                    "OFL-1.1-AmiriQuran.txt",
-                                    "MIT-models.txt",
-                                    "Apache-2.0.txt",
-                                    "CC-BY-4.0-tlog.txt",
-                                    "README.txt",
-                                ),
-                        )
-                    }
+                    iqraaNavGraph(
+                        onboarding = {
+                            OnboardingScreen(
+                                onGranted = {
+                                    mainViewModel.markOnboardingDone()
+                                    nav.navigate("reader") { popUpTo("onboarding") { inclusive = true } }
+                                },
+                                onDeclined = {
+                                    mainViewModel.markOnboardingDone()
+                                    nav.navigate("reader") { popUpTo("onboarding") { inclusive = true } }
+                                },
+                            )
+                        },
+                        reader = { ReaderRoute(nav) },
+                        range = { entry -> RangePickerRoute(entry, nav) },
+                        recite = { ReciteRoute(nav) },
+                        summary = { SummaryRoute(nav) },
+                        history = { HistoryRoute(nav) },
+                        settings = { SettingsRoute(nav) },
+                        about = {
+                            AboutScreen(
+                                noticeFiles =
+                                    listOf(
+                                        "CC-BY-3.0-Tanzil.txt",
+                                        "OFL-1.1-AmiriQuran.txt",
+                                        "MIT-models.txt",
+                                        "Apache-2.0.txt",
+                                        "CC-BY-4.0-tlog.txt",
+                                        "README.txt",
+                                    ),
+                            )
+                        },
+                    )
                 }
             }
         }
     }
+}
+
+/**
+ * Single source of truth for all §10.1 NavHost routes and their typed [navArgument]
+ * declarations — shared by [AppRoot] and NavHostArgsInstrumentedTest so every
+ * parameterized route is guaranteed to deliver typed args through the real NavHost.
+ */
+@Suppress("LongParameterList") // One composable slot per §10.1 top-level/flow route
+internal fun androidx.navigation.NavGraphBuilder.iqraaNavGraph(
+    onboarding: @Composable (NavBackStackEntry) -> Unit = {},
+    reader: @Composable (NavBackStackEntry) -> Unit = {},
+    range: @Composable (NavBackStackEntry) -> Unit = {},
+    recite: @Composable (NavBackStackEntry) -> Unit = {},
+    summary: @Composable (NavBackStackEntry) -> Unit = {},
+    history: @Composable (NavBackStackEntry) -> Unit = {},
+    settings: @Composable (NavBackStackEntry) -> Unit = {},
+    about: @Composable (NavBackStackEntry) -> Unit = {},
+) {
+    composable("onboarding") { entry -> onboarding(entry) }
+    composable("reader") { entry -> reader(entry) }
+    composable(
+        "range/{surah}",
+        arguments = listOf(navArgument("surah") { type = NavType.IntType }),
+    ) { entry -> range(entry) }
+    composable(
+        "recite/{surah}/{from}/{to}/{mode}",
+        arguments =
+            listOf(
+                navArgument("surah") { type = NavType.IntType },
+                navArgument("from") { type = NavType.IntType },
+                navArgument("to") { type = NavType.IntType },
+                navArgument("mode") { type = NavType.StringType },
+            ),
+    ) { entry -> recite(entry) }
+    composable(
+        "summary/{sessionId}",
+        arguments = listOf(navArgument("sessionId") { type = NavType.LongType }),
+    ) { entry -> summary(entry) }
+    composable("history") { entry -> history(entry) }
+    composable("settings") { entry -> settings(entry) }
+    composable("about") { entry -> about(entry) }
 }
 
 /** §10.1 bottom navigation — Reader / History / Settings / About (hidden mid-flow). */
