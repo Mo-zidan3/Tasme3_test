@@ -18,13 +18,17 @@ class AudioCapture(
 ) {
     enum class State { IDLE, RECORDING, STOPPED, MIC_UNAVAILABLE }
 
+    @Volatile
     private var record: AudioRecord? = null
+
+    @Volatile
     private var stateValue: State = State.IDLE
     private val chunk = ShortArray(CHUNK_SAMPLES)
 
     val state: State get() = stateValue
 
     /** Opens the mic. Returns false (state = MIC_UNAVAILABLE) when the mic cannot open. */
+    @Synchronized
     fun start(): Boolean {
         if (stateValue == State.RECORDING) return true
         close()
@@ -75,10 +79,13 @@ class AudioCapture(
             try {
                 r.read(chunk, 0, chunk.size)
             } catch (e: IllegalStateException) {
-                Log.w(TAG, "mic read failed", e)
-                stateValue = State.MIC_UNAVAILABLE
+                if (stateValue == State.RECORDING) {
+                    Log.w(TAG, "mic read failed", e)
+                    stateValue = State.MIC_UNAVAILABLE
+                }
                 return FloatArray(0)
             }
+        if (stateValue != State.RECORDING) return FloatArray(0)
         if (n <= 0) {
             // ERROR_INVALID_OPERATION / ERROR_BAD_VALUE: mic taken by another app
             stateValue = State.MIC_UNAVAILABLE
@@ -90,9 +97,10 @@ class AudioCapture(
     }
 
     /** Releases the mic (§10.4: on pause/stop/screen-off — release EARLY, never hold it). */
+    @Synchronized
     fun stop() {
-        close()
         if (stateValue != State.MIC_UNAVAILABLE) stateValue = State.STOPPED
+        close()
     }
 
     private fun close() {

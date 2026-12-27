@@ -10,15 +10,18 @@ import com.iqraa.core.session.PipelineEngine
 import com.iqraa.core.session.ReciteSession
 import com.iqraa.core.session.SessionEvent
 import com.iqraa.core.session.SessionLifecycle
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * T7: the recite screen's ViewModel — the REAL pipeline (AudioCapture → PipelineEngine →
+ * T7: the recite screen's ViewModel — the REAL pipeline (ChunkSource → PipelineEngine →
  * ReciteSession → tracker) behind the §10.4 [SessionLifecycle] machine. Rotation survives
  * (ViewModel); screen-off / app-switch / focus-loss / mic-taken pause capture and RELEASE
  * the mic immediately (§10.4); resume restarts capture after the 1 s countdown.
@@ -26,8 +29,9 @@ import kotlinx.coroutines.launch
 class ReciteViewModel(
     private val session: ReciteSession,
     private val engine: PipelineEngine,
-    private val capture: AudioCapture,
+    private val capture: ChunkSource,
     private val lifecycle: SessionLifecycle = SessionLifecycle(),
+    private val captureDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
     data class UiState(
         val lifecycle: com.iqraa.core.session.LifecycleState,
@@ -56,13 +60,17 @@ class ReciteViewModel(
         }
     }
 
-    /** Starts (or resumes) capture per §10.4 — Active after the resume countdown. */
+    /** Starts (or resumes) capture per §10.4 — Active after the resume countdown.
+     *  V-048: a fresh session (initial Ended) fires START first — the machine's missing
+     *  session-begin transition without which the capture loop (guards on Active) could
+     *  never run (issue #11). */
     fun start() {
         if (lifecycle.state.value is com.iqraa.core.session.LifecycleState.Active) return
         if (lifecycle.state.value is com.iqraa.core.session.LifecycleState.Paused) {
             lifecycle.event(SessionEvent.RESUME)
             viewModelScope.launch { countdownThenStart() }
         } else {
+            lifecycle.event(SessionEvent.START)
             beginSession()
         }
     }
@@ -85,9 +93,11 @@ class ReciteViewModel(
         }
         _state.value = _state.value.copy(micError = false)
         captureJob?.cancel()
+        // §6.2: never block main — AudioRecord.readChunk() is a blocking native call.
         captureJob =
-            viewModelScope.launch {
+            viewModelScope.launch(captureDispatcher) {
                 while (
+                    isActive &&
                     lifecycle.state.value is com.iqraa.core.session.LifecycleState.Active &&
                     capture.state == AudioCapture.State.RECORDING
                 ) {
@@ -135,7 +145,7 @@ class ReciteViewModel(
     class Factory(
         private val session: ReciteSession,
         private val engine: PipelineEngine,
-        private val capture: AudioCapture,
+        private val capture: ChunkSource,
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T = ReciteViewModel(session, engine, capture) as T
