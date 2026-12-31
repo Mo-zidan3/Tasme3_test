@@ -1048,3 +1048,52 @@ asset fetches already use (retry, never skip, still hard-fails loudly).
 (R8 build)` in both instrumented job logs. The T11 replay totals match V-045b identically
 (zero tracker-level regression). The phone-kit artifact `app-release-smoke.apk`
 (id 14953945423, ~58 MB: app + androidTest APKs + README) is on this run.
+
+### V-049 PR #12 (V-048) MERGED — post-merge main run 52057293213 ALL FIVE JOBS GREEN (2026-12-27; verified 2027-01-01)
+Source: GitHub API (runs/jobs/artifacts lists) + the run's own job logs. Every claim below
+is tagged VERIFIED (read from the API/log this session) or INFERRED (reasoned, not directly read).
+
+**Merge (VERIFIED):** PR #12 `fix/phase3-wiring` → `main`, merged 2026-12-27T04:32:52Z by
+Mo-zidan3; merge commit `fe15896a5bcaa4f0c1e7fb391f89a46d89a121cc`. Issue #11 CLOSED
+2026-12-27T04:32:53Z (the `fixes #11` auto-close). The last two branch commits before the
+merge: `e98d7fc` (declare `NavType.IntType` on `range/{surah}` + real NavHost args test —
+the run-#155 root cause) and `b7d7681` (blocking AudioCapture loop → `Dispatchers.IO`,
+main-thread ANR fix). PR-head run `52056381131` was 5/5 GREEN immediately pre-merge (VERIFIED).
+
+**Post-merge main run #160 `52057293213` (push, 2026-12-27 04:32:54–04:41:48 UTC) — job by job (VERIFIED):**
+- `secrets-scan` `160961943836`: success (credential scan, .env hygiene, notices placeholder check).
+- `build` `160961944123`: success — unit tests + JaCoCo coverage gate, T11 eval replay,
+  ReleaseSmoke compile gate, ktlint 1.8.0 (pinned sha, committed baseline), detekt, Android
+  Lint, merged-manifest offline check, classpath hygiene, ABI floor — every step success.
+- `release` `160961944047`: success — notices canonical-SHA gate, R8 minify + mapping.txt
+  guard, arm64-v8a-only ABI guard, phone-kit APKs assembled, bundletool 1.17.0 AAB download
+  size **MIN 56.5 MB / MAX 56.5 MB** (56,477,285 bytes universal; log line `27-,,,56477285,56477285`)
+  — ≤80 MB target MET (the V-037c 55.9 MB measurement is superseded by this one).
+- `instrumented (27)` `160961944009`: success — `:app:connectedDebugAndroidTest` BUILD
+  SUCCESSFUL; `:app:connectedReleaseSmokeAndroidTest` BUILD SUCCESSFUL; logcat
+  `IqraaReleaseSmoke: decoded 5 words (R8 build)` (04:38:18); `manual_ui_script.sh`:
+  M1 install Success, M2 PASS (rationale visible), M4 PASS (rotation), M5 PASS (font 2.0x).
+- `instrumented (35)` `160961944198`: success — same shape; `decoded 5 words (R8 build)`
+  (04:37:28); M2/M4/M5 PASS.
+
+**Honest scope (INFERRED, not directly read):** the exact 25/25 per-floor debug-test count —
+the suites are GREEN (a single failing test would fail the job) and the test matrix is
+unchanged since run #155's 25-test inventory; the per-test XML lives in the
+`instrumented-api27` (17955072704) / `instrumented-api35` (17954827473) artifacts.
+
+**Perf smoke from the job logs (VERIFIED numbers; INDICATIVE — emulator x86_64, NOT a phone; Q7 OPEN):**
+- API 27: load=297 ms decode=206 ms audio=8000 ms RTF=0.026 coldStartToFirstDecode=503 ms.
+- API 35: load=379 ms decode=200 ms audio=8000 ms RTF=0.025 coldStartToFirstDecode=579 ms.
+- peakRSS=(TOTAL-line-not-found) on both — still honestly not measured.
+
+**Phone-kit artifact (VERIFIED):** `app-release-smoke.apk` id **17955555359**, 58,378,272 bytes,
+sha256 `dd95e6da94344f8c9f2002f95c5bbd7f999395cb2be6bb049bf361ac965b0bc1`, created
+2026-12-27T04:40:16Z, **expires 2027-01-03T04:40:13Z** (7-day retention). Contents: app APK +
+androidTest APK + PHONE-KIT-README.txt; R8 ON; DEBUG-SIGNED (testing only, NOT for Play).
+Download: https://github.com/Mo-zidan3/Tasme3_test/actions/runs/52057293213/artifacts/17955555359
+Other artifacts on the run: `release-outputs` 17954708082, `reports` 17955595225.
+
+**Still OPEN after this run:** H1–H4 + Q7 on Mo's real phone (Phase 3 hardware gate); §13
+phone-mic accuracy gate (≥60 clips/≥3 speakers/FA≤5% — studio evidence stays INDICATIVE);
+Arabic strings UNREVIEWED; D-024 NOT STARTED — Mo's instruction (2027-01-01): phone testing
+first, no new feature work until he finishes.
