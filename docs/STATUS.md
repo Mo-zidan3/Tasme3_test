@@ -1,12 +1,22 @@
 # STATUS — per phase
 
-Last updated: 2026-11-24 (V-044/V-045: PRs #4 T7, #5 T8, #6 T9, #7 T11 ALL MERGED with
+Last updated: 2027-01-01 (V-049: PR #12 (V-048) MERGED 2026-12-27T04:32:52Z — main fe15896;
+post-merge main run #160 52057293213 ALL FIVE JOBS GREEN: secrets-scan 160961943836,
+build 160961944123, release 160961944047, instrumented-27 160961944009, instrumented-35
+160961944198. The two run-#155 UI failures fixed by e98d7fc (NavType.IntType on
+range/{surah}) + b7d7681 (AudioCapture loop on Dispatchers.IO — ANR). ReleaseSmoke
+`decoded 5 words (R8 build)` on BOTH API floors; manual_ui_script M1/M2/M4/M5 PASS both
+floors; AAB download size re-measured 56.5 MB ≤80 MB budget MET. Issue #11 CLOSED by the
+merge. Phone-kit artifact app-release-smoke.apk id 17955555359 on that run — EXPIRES
+2027-01-03T04:40:13Z. Phase 3 wiring LANDED on main; Phase 3 still NOT DONE until Mo
+executes H1–H4 on hardware. D-024 + all new features ON HOLD per Mo (2027-01-01) — phone
+testing first. History follows:)
+2026-11-24 (V-044/V-045: PRs #4 T7, #5 T8, #6 T9, #7 T11 ALL MERGED with
 green runs (last: 4c8c71b); TWO REAL pipeline defects fixed on main — the SPACE-token word
 separator (every live decode was one giant word) and the reanchor zero-match crash; THE
 REAL T11 metric harvested (run 45339952042: app-shaped 86.9% tracked vs whole-clip 45.1%,
 INDICATIVE studio); remaining: PR #8 (releaseSmoke) + PR #9 (phase4-prep) + main green
-confirmations. Phase 3 NOT DONE until Mo executes H1–H4 on hardware. History follows:) Mo's three verified aligner defects fixed —
-refrain anchoring + forward tie-break, per-word SET independence, .env hygiene; NO threshold
+confirmations. Phase 3 NOT DONE until Mo executes H1–H4 on hardware. History follows:) Mo's three verified aligner defects fixed —efrain anchoring + forward tie-break, per-word SET independence, .env hygiene; NO threshold
 or default changed (D-020 documents two deviations where the prompt's literal rule could not
 keep the frozen V-025/V-031 tests green); all new results SYNTHETIC (simulator), the §13
 phone-mic gate (≥60 clips/≥3 speakers/phone mic/FA≤5%) remains NOT met, WRONG still renders
