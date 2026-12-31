@@ -16,7 +16,8 @@ green runs (last: 4c8c71b); TWO REAL pipeline defects fixed on main — the SPAC
 separator (every live decode was one giant word) and the reanchor zero-match crash; THE
 REAL T11 metric harvested (run 45339952042: app-shaped 86.9% tracked vs whole-clip 45.1%,
 INDICATIVE studio); remaining: PR #8 (releaseSmoke) + PR #9 (phase4-prep) + main green
-confirmations. Phase 3 NOT DONE until Mo executes H1–H4 on hardware. History follows:) Mo's three verified aligner defects fixed —efrain anchoring + forward tie-break, per-word SET independence, .env hygiene; NO threshold
+confirmations. Phase 3 NOT DONE until Mo executes H1–H4 on hardware. History follows:) Mo's three verified aligner defects fixed —
+refrain anchoring + forward tie-break, per-word SET independence, .env hygiene; NO threshold
 or default changed (D-020 documents two deviations where the prompt's literal rule could not
 keep the frozen V-025/V-031 tests green); all new results SYNTHETIC (simulator), the §13
 phone-mic gate (≥60 clips/≥3 speakers/phone mic/FA≤5%) remains NOT met, WRONG still renders
