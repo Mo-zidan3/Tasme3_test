@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.iqraa.core.align.AccuracyGate
 import com.iqraa.core.align.WordState
 import com.iqraa.core.designsystem.FeedbackEncoding
 import com.iqraa.core.designsystem.QuranTextStyle
@@ -32,6 +33,8 @@ import com.iqraa.core.designsystem.QuranTextStyle
  * per-state counts, and the TAPPABLE flagged-words list (§3 F5, §15 WordFlagEntity rows).
  * PR 1: every flagged row shows the WORD (Uthmani, forced RTL), its surah name + ayah and a
  * localized state label; tapping it explains the state in plain language.
+ * §13.4: rendered through the SHARED AccuracyGate — while the accuracy gate is unmet WRONG
+ * shows as CLOSE here exactly as on the recite screen; stored §15 data is never rewritten.
  * No audio, no transcripts — counts and flags only.
  */
 @Suppress("FunctionName") // Compose convention: composables are PascalCase
@@ -60,10 +63,21 @@ fun SummaryScreen(
             text = stringResource(R.string.summary_headline_fmt, correct, y),
             style = MaterialTheme.typography.headlineMedium,
         )
+        // §13.4: while the accuracy gate is unmet the summary never renders WRONG — stored
+        // wrong words are counted and shown as CLOSE here; §15 keeps the real numbers.
+        val (closeShown, wrongShown) = AccuracyGate.displayedCounts(close, wrong)
         Row(horizontalArrangement = Arrangement.spacedBy(space = 12.dp)) {
-            Text(stringResource(R.string.summary_close_fmt, close), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = stringResource(R.string.summary_close_fmt, closeShown),
+                style = MaterialTheme.typography.bodyLarge,
+            )
             Text(stringResource(R.string.summary_missed_fmt, missed), style = MaterialTheme.typography.bodyLarge)
-            Text(stringResource(R.string.summary_wrong_fmt, wrong), style = MaterialTheme.typography.bodyLarge)
+            if (wrongShown > 0) {
+                Text(
+                    text = stringResource(R.string.summary_wrong_fmt, wrongShown),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(space = 12.dp)) {
             Text(stringResource(R.string.summary_hinted_fmt, hinted), style = MaterialTheme.typography.bodyLarge)
@@ -136,9 +150,13 @@ data class FlaggedWord(
     val surahName: String = "",
 )
 
-/** §10.2 encoding for a flagged word — color + glyph + label, never color-only. */
+/**
+ * §10.2 encoding for a flagged word — color + glyph + label, never color-only.
+ * §13.4: gated through [AccuracyGate] — a stored WRONG flag renders CLOSE while the
+ * accuracy gate is unmet (the same gate the recite screen renders through).
+ */
 internal fun FlaggedWord.encoding(): FeedbackEncoding =
-    when (state) {
+    when (AccuracyGate.displayed(state)) {
         WordState.CORRECT -> FeedbackEncoding.CORRECT
         WordState.CLOSE -> FeedbackEncoding.CLOSE
         WordState.WRONG -> FeedbackEncoding.WRONG
@@ -148,9 +166,12 @@ internal fun FlaggedWord.encoding(): FeedbackEncoding =
         WordState.PENDING -> FeedbackEncoding.MISSED
     }
 
-/** §10.2 localized state label (Arabic primary, English secondary — resources, never hardcoded). */
+/**
+ * §10.2 localized state label (Arabic primary, English secondary — resources, never
+ * hardcoded). §13.4: gated through [AccuracyGate] — WRONG labels CLOSE while unmet.
+ */
 internal fun WordState.labelRes(): Int =
-    when (this) {
+    when (AccuracyGate.displayed(this)) {
         WordState.CORRECT -> R.string.state_correct
         WordState.CLOSE -> R.string.state_close
         WordState.WRONG -> R.string.state_wrong
@@ -160,9 +181,12 @@ internal fun WordState.labelRes(): Int =
         WordState.PENDING -> R.string.state_missed
     }
 
-/** Plain-language explanation of a state, shown when a flagged word is tapped. */
+/**
+ * Plain-language explanation of a state, shown when a flagged word is tapped.
+ * §13.4: gated through [AccuracyGate] — WRONG explains CLOSE while unmet.
+ */
 internal fun WordState.explanationRes(): Int =
-    when (this) {
+    when (AccuracyGate.displayed(this)) {
         WordState.CORRECT -> R.string.explain_correct
         WordState.CLOSE -> R.string.explain_close
         WordState.WRONG -> R.string.explain_wrong
