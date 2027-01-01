@@ -27,6 +27,17 @@ class SummaryAccuracyGateTest {
     }
 
     @Test
+    fun `a stored CLOSE flag renders CLOSE - the still-hidden words are listed`() {
+        // D-028 (b): CLOSE words join the flagged list; through the gate they render CLOSE —
+        // while the accuracy gate is unmet, a genuinely CLOSE word and a gated WRONG word
+        // are indistinguishable on this screen (by design, §13.4).
+        val word = FlaggedWord(surah = 1, ayah = 7, text = "word", state = WordState.CLOSE, id = 6)
+        assertEquals(FeedbackEncoding.CLOSE, word.encoding())
+        assertEquals(R.string.state_close, WordState.CLOSE.labelRes())
+        assertEquals(R.string.explain_close, WordState.CLOSE.explanationRes())
+    }
+
+    @Test
     fun `the gate never mangles the other summary states`() {
         assertEquals(FeedbackEncoding.MISSED, FlaggedWord(1, 7, "word", WordState.MISSED).encoding())
         assertEquals(FeedbackEncoding.HINTED, FlaggedWord(1, 7, "word", WordState.HINTED).encoding())

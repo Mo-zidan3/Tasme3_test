@@ -383,3 +383,37 @@ recitation (sim between τ_wrong and τ_correct) also stays hidden until recited
 stricter than "the word itself was spoken", but unambiguous and threshold-free. ALTERNATIVE (R2), if
 Mo prefers lenient: also reveal CLOSE backed by ≥1 POSITIVE match vote at sim ≥ τ_wrong — requires a
 new per-word positive-evidence flag in the tracker API (absence never sets it).
+
+## D-028 — R1 APPROVED and APPLIED: tasmee' reveal rule + hint targeting + CLOSE in the summary (2027-01-01)
+
+Mo's written approval (2027-01-01, after PR #23 merged): "Reveal rule: R1 approved. In tasmee' a word
+is revealed only when CORRECT or HINTED. No threshold changes." Plus two required parts in the SAME PR:
+(a) the hint targets the FIRST STILL-HIDDEN word (PENDING, CLOSE, WRONG or MISSED), not the first PENDING
+one; (b) the summary lists CLOSE words too (through the accuracy gate), so every word that stayed hidden
+is visible.
+
+**R1 (applied):** one shared predicate — `WordState.revealedInTasmee()` in core:align (`CORRECT ||
+HINTED`). The UI renders by it (`ReciteFlowViewModel.revealed`) and the repro tests pin the REAL
+function (no mirrored copy left). CLOSE/WRONG/MISSED/PENDING keep their placeholder: neither absence
+evidence nor an unrelated word/fragment can reveal a word. No §9 threshold/preset/default changed.
+
+**(a) Hint targeting (applied):** `WordState.stillHiddenInTasmee` (!CORRECT && !HINTED) drives BOTH
+`RecitationTrackerImpl.hint()` and the ViewModel's diagnostics index — a CLOSE word before PENDING
+words is no longer skipped by the hint. HINTED stays terminal (§9.3). Scoring is untouched.
+
+**(b) CLOSE in the summary (applied):** `deriveFlaggedWords` (extracted from the ViewModel's
+`flagsFor`) stores WRONG + MISSED + CLOSE `WordFlagEntity` rows; §15 keeps the RAW state (never
+rewritten), rendering stays through the shared AccuracyGate. New tests: `FlaggedWordsTest` (write
+side), `SummaryAccuracyGateTest` extension (a stored CLOSE flag renders CLOSE).
+
+**CLOSE wording (Mo's round-3 rule, applied here because (b) surfaces CLOSE rows in the app summary
+now):** never "nearly correct" — say we could not confirm it matches. `explain_close` =
+«تعذّر تأكيد مطابقة هذه الكلمة للنص.» / "We could not confirm this word matches the text."
+(dropped the old "we heard a similar word" claim — false for absence-backed CLOSE words).
+
+**Known behavior change beyond the predicate (intended):** `TrackerFullTest`'s summary-semantics test
+now pins that the hint reveals the CLOSE word itself (الله) instead of skipping it to a later PENDING
+word — the old comment already claimed that; the old rule did not do it.
+
+**Not in this PR:** the early-GREEN (CORRECT) words at the end of Al-Fatiha remain UNEXPLAINED — Mo
+will share a diagnostics log; nothing related changes until that log is analyzed. No guessing.

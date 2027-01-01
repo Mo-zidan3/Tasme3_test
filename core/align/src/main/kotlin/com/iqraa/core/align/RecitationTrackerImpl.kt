@@ -534,8 +534,10 @@ class RecitationTrackerImpl : RecitationTracker {
 
     override fun hint(): TrackerUpdate {
         if (expected.isEmpty()) return snapshot()
+        // D-028 (a): the FIRST still-hidden word — PENDING, CLOSE, WRONG or MISSED — not
+        // merely the first PENDING one (a CLOSE word before PENDING words must not be skipped).
         val idx =
-            (0 until expected.size).firstOrNull { (states[it] ?: WordState.PENDING) == WordState.PENDING }
+            (0 until expected.size).firstOrNull { (states[it] ?: WordState.PENDING).stillHiddenInTasmee }
                 ?: return snapshot()
         states[idx] = WordState.HINTED // terminal (§9.3 priority 1)
         pointer = (idx + 1).coerceAtMost(expected.size)
