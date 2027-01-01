@@ -92,7 +92,7 @@ class RecitationTrackerImpl : RecitationTracker {
                 lastWasUsable = true
                 lastAlignedEndMs = obs.windowEndMs
                 lostSpeechMs = 0
-                recordEvidence(obs, alignment, absenceAllowed = true)
+                recordEvidence(obs, alignment)
             } else {
                 // speech with no matched expected word: record EXTRA stats (§9.4 repeats/ta'awwudh),
                 // then feed the lost timer (no usable alignment).
@@ -133,17 +133,27 @@ class RecitationTrackerImpl : RecitationTracker {
         // returned so repeats/ta'awwudh can be recorded as EXTRA stats (§9.4).
         val ok = matchedCount > 0
         if (!ok) return alignment to false
-        // advance pointer beyond the highest matched expected index (monotonic §9.4)
-        val maxIdx =
-            alignment.moves.maxOfOrNull {
-                when (it) {
-                    is Move.Match -> it.expectedIndex
-                    is Move.Merge -> it.expectedIndex
-                    is Move.Extra -> -1
-                }
-            } ?: pointer
-        if (maxIdx >= pointer) pointer = (maxIdx + 1).coerceAtMost(expected.size)
         return alignment to true
+    }
+
+    private fun Alignment.hasStrongMatch(): Boolean =
+        moves.any {
+            when (it) {
+                is Move.Match -> it.sim >= config.tauCorrect
+                is Move.Merge -> it.sim >= config.tauCorrect
+                is Move.Extra -> false
+            }
+        }
+
+    /** D-029 A: in a weak window only the uninterrupted run at the pointer counts.
+     * Aligner emits matched expected indices in strictly increasing order. */
+    private fun advancePointer(
+        indices: List<Int>,
+        strong: Boolean,
+    ) {
+        for (idx in indices) {
+            if (idx == pointer || (strong && idx > pointer)) pointer = idx + 1
+        }
     }
 
     /** §9.2 interiority (timed mode): word fully inside window minus boundary. */
@@ -188,7 +198,7 @@ class RecitationTrackerImpl : RecitationTracker {
     private fun recordEvidence(
         obs: Observation,
         alignment: Alignment,
-        absenceAllowed: Boolean,
+        reanchoring: Boolean = false,
     ) {
         val wordCount = obs.words.size
         // Positions accounted by PREVIOUS observations only: words inside one observation never
@@ -203,20 +213,24 @@ class RecitationTrackerImpl : RecitationTracker {
                 }
             }
         if (matchedIndices.isNotEmpty()) {
+            val strong = alignment.hasStrongMatch()
+            // A1c chooses its own run and emits positive evidence only.
+            if (!reanchoring) advancePointer(matchedIndices, strong)
+            val absenceAllowed = strong && !reanchoring
             val spanMin = matchedIndices.min()
             val spanMax = matchedIndices.max()
             // record A1 anchors FIRST (first-match only, timed moves) so later lookups see them
             for (move in alignment.moves) {
                 when (move) {
                     is Move.Match -> {
-                        if (move.expectedIndex !in anchors && move.observed.startMs != null) {
+                        if (strong && move.expectedIndex !in anchors && move.observed.startMs != null) {
                             anchors[move.expectedIndex] = move.observed.startMs!!
                         }
                         account(move.observed)
                     }
 
                     is Move.Merge -> {
-                        if (move.expectedIndex !in anchors && move.first.startMs != null) {
+                        if (strong && move.expectedIndex !in anchors && move.first.startMs != null) {
                             anchors[move.expectedIndex] = move.first.startMs!!
                         }
                         account(move.first)
@@ -499,7 +513,7 @@ class RecitationTrackerImpl : RecitationTracker {
         // V-044: a global re-anchor alignment may produce ZERO match moves (all
         // merges/extras — e.g. the E2E fixture stream, run 45336537914: crashes on
         // matches.last() below). No matches ⇒ no re-anchor possible.
-        if (matches.isEmpty()) return
+        if (matches.none { it.sim >= config.tauCorrect }) return
         var run = 1
         var bestRunStart = -1
         var bestRun = 0
@@ -528,7 +542,7 @@ class RecitationTrackerImpl : RecitationTracker {
             lastAlignedEndMs = obs.windowEndMs
             // A1c (V-041): relocalization emits POSITIVE evidence only — no absence votes
             // (the global lo=0 alignment over lost audio cannot justify MISSED/WRONG).
-            recordEvidence(obs, alignment, absenceAllowed = false)
+            recordEvidence(obs, alignment, reanchoring = true)
         }
     }
 

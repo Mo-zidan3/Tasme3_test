@@ -417,3 +417,15 @@ word — the old comment already claimed that; the old rule did not do it.
 
 **Not in this PR:** the early-GREEN (CORRECT) words at the end of Al-Fatiha remain UNEXPLAINED — Mo
 will share a diagnostics log; nothing related changes until that log is analyzed. No guessing.
+
+## D-029 A — Weak windows cannot skip expected words (2027-01-01)
+
+When no aligned Match or Merge reaches the configured tauCorrect, keep per-word evidence
+and EXTRA accounting. Advance only over consecutive expected indices starting at the current
+pointer. Never create an audio anchor or a leading/interior absence vote from such a window.
+One strong move retains the existing whole-window behavior. Range-wide recovery still chooses
+its own run and emits no absence. No thresholds, presets or reveal predicates changed.
+
+WeakWindowTest uses the reported w12 timing with synthetic surrounding words. The new
+mid-ayah pause recording is a separate failure mode. A strong decoder completion can pass
+R1 even when its predecessor is strong, so the proposed edge relaxation change (B) is on hold.
