@@ -1139,3 +1139,31 @@ History tab shows the empty state and no session row. Not a weakening — the as
 now verify Mo's reported defect is fixed end-to-end, and the with-results §15 write stays
 proven by `recitation_fixtureThroughRealAssembly_…` (repository level) plus
 `dao_roundTrip_checkpoint_and_history`.
+
+### V-051 PR — the §13.4 accuracy gate applies to the summary (2027-01-01, branch `fix/summary-accuracy-gate`)
+Scope: `SummaryScreen` showed stored WRONG flags and counts as WRONG («راجع هذه الكلمة» /
+"Please review this word") while the recite screen already rendered WRONG as CLOSE — while the
+§13 accuracy gate is unmet the app must never render WRONG anywhere. Decision in D-026;
+requested by Mo 2027-01-01 right after PR #21 merged.
+
+**Local verification (sandbox, Google mirror of Maven Central, JDK 21):**
+- `./gradlew --continue test :core:audio:testDebugUnitTest :core:asr:testDebugUnitTest
+  :core:session:testDebugUnitTest :feature:recite:testDebugUnitTest :core:quran:test
+  :core:align:test :app:compileDebugKotlin :app:compileDebugAndroidTestKotlin detekt` →
+  BUILD SUCCESSFUL, 0 failed.
+- New `AccuracyGateTest` (core:align, 5 tests): WRONG renders CLOSE while unmet; every other
+  state renders itself; WRONG renders WRONG once met; counts fold (3 close + 2 wrong → shown
+  5/0 unmet, 3/2 met).
+- New `SummaryAccuracyGateTest` (feature:recite, 3 tests): a stored WRONG flag ENCODES, LABELS
+  and EXPLAINS CLOSE on the summary (`FeedbackEncoding.CLOSE`, `state_close`, `explain_close`);
+  MISSED/HINTED are untouched by the gate.
+- ktlint 1.8.0 CLI (sha-pinned same as CI) with the committed baseline → 0 violations outside
+  the baseline, 0 parse errors. Found + fixed locally before push: an EOL comment on a
+  when-condition trips ktlint 1.8.0's `blank-line-between-when-conditions` (23 false new
+  violations); the note moved into the KDoc. No baseline edit needed.
+- Stored data unchanged: `SummaryViewModel`, Room, §15 entities are NOT touched; only
+  rendering goes through `AccuracyGate`. No string resource changed.
+
+**Not claimed:** accuracy remains unproven (§13 gate unmet) — WRONG still renders CLOSE
+everywhere by design. CI (5 jobs incl. instrumented API 27+35 via the `run-instrumented`
+label): see the PR check runs.

@@ -328,3 +328,26 @@ preset, independence rule or default changed; the Quran text asset is untouched.
    (same range-derived list the recite screen tracked), plus surah name, ayah and a
    localized state label + plain-language explanation (resources, ar/en).
 5. **No developer text in the UI.** The Settings "pending product decision" note is removed.
+
+## D-026 — the §13.4 gate applies to the SUMMARY too, via one shared `AccuracyGate` (2027-01-01)
+
+The recite screen (`AppRoot.encodingOf`) already rendered WRONG as CLOSE while the §13 accuracy
+gate is unmet (accuracy is NOT proven), but the summary did not: its flagged-word rows carried
+the WRONG label («راجع هذه الكلمة» / "Please review this word") and explanation, and the counts
+row showed a WRONG count. One screen claiming an accuracy the app does not have is a §13.4
+violation, not a cosmetic bug.
+
+One shared gate now covers EVERY screen: `core:align` `AccuracyGate` — `displayed(state)` for
+words and `displayedCounts(close, wrong)` for the counts, with a single `MET` switch (false
+until the §13 evidence — ≥60 held-out correct phone clips, ≥3 speakers — is accepted by Mo).
+The recite screen (`AppRoot.encodingOf`), the summary's encoding/label/explanation
+(`SummaryScreen`) and the summary's count row all render through it: while unmet, a stored
+WRONG flag renders CLOSE (amber) and its count folds into CLOSE (the wrong row is hidden while
+its shown count is 0).
+
+DISPLAY-ONLY: the tracker still derives `WordState.WRONG`, and §15 Room rows (session counts
+and WordFlagEntity states) keep the real values — nothing stored is rewritten. Flipping `MET`
+requires Mo's written acceptance of the §13 evidence file; both paths are pinned by tests
+(`AccuracyGateTest`: unmet + met; `SummaryAccuracyGateTest`: the summary renders CLOSE for a
+stored WRONG flag). No §9 threshold, preset, independence rule or default changed; no string
+resources changed (the WRONG strings stay for the met-gate future).

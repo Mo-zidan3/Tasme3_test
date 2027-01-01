@@ -36,6 +36,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.iqraa.core.align.AccuracyGate
 import com.iqraa.core.align.WordState
 import com.iqraa.core.designsystem.FeedbackEncoding
 import com.iqraa.core.session.LifecycleState
@@ -332,12 +333,16 @@ private fun ReciteRoute(
     }
 }
 
-/** §10.2 encoding per word state — WRONG renders CLOSE until the §13.4 phone gate is met. */
+/**
+ * §10.2 encoding per word state — rendered through the SHARED §13.4 [AccuracyGate]:
+ * WRONG renders CLOSE on every screen until the phone-recording gate is met (the
+ * summary's `SummaryScreen` goes through the same gate).
+ */
 private fun encodingOf(state: WordState): FeedbackEncoding? =
-    when (state) {
+    when (AccuracyGate.displayed(state)) {
         WordState.CORRECT -> FeedbackEncoding.CORRECT
         WordState.CLOSE -> FeedbackEncoding.CLOSE
-        WordState.WRONG -> FeedbackEncoding.CLOSE
+        WordState.WRONG -> FeedbackEncoding.WRONG
         WordState.MISSED -> FeedbackEncoding.MISSED
         WordState.HINTED -> FeedbackEncoding.HINTED
         WordState.PENDING, WordState.EXTRA -> null

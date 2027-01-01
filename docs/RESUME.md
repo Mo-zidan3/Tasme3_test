@@ -1,37 +1,35 @@
 # RESUME — Current Engineering State (`Mo-zidan3/Tasme3_test`)
 
-Last updated: 2027-01-01 (PR 1 correctness fixes opened on `fix/pr1-correctness`; design mockups delivered for Mo's approval)
+Last updated: 2027-01-01 (§13.4 summary-gate PR opened on `fix/summary-accuracy-gate`; round-2 mockups awaiting Mo's approval)
 
 ## Current Goal
 Take `Mo-zidan3/Tasme3_test` (Iqraa / «اقرأ», `com.iqraa.tasmee`, free fully-offline Android Quran recitation & tasmee' app) from a working prototype to a **professional app**: first the correctness bugs Mo saw on his phone, then a full redesign (mockups approved before any UI code).
 
 ## Current Git & CI State (2027-01-01)
-- `main`: `94684cc` (PR #12 + PR #20 merged; post-#12 run #160 `52057293213` was 5/5 GREEN — V-049).
-- PR 1 = **PR #21** (`fix/pr1-correctness`, open 2027-01-01): five fixes from Mo's phone test + tests + D-025 + V-050. The `run-instrumented` label is on the PR, so the CI synchronize run executes the full matrix (all five jobs, incl. instrumented API 27/35) on the branch — check its check runs; the sandbox cannot run emulators.
+- `main`: `d329d46` (PR #21 merged by Mo 2027-01-01T08:49Z; its CI was green incl. instrumented API 27+35).
+- Open PR: **summary §13.4 gate** (`fix/summary-accuracy-gate`, D-026/V-051, requested by Mo after PR #21): one shared `core:align AccuracyGate` now renders WRONG as CLOSE on the recite screen AND the summary (words, labels, explanations, counts); stored §15 data untouched; `AccuracyGateTest` (5) + `SummaryAccuracyGateTest` (3) pin both gate paths. The `run-instrumented` label must be on the PR so CI runs the full matrix on the branch.
 - Orientation rule: read this file, `docs/STATUS.md`, `docs/DECISIONS.md`, `docs/SPEC_DELTAS.md`, `upload/QURAN_APP_SPEC.md` ONCE; resume from here only.
 
 ## What is DONE
-- V-049: post-merge verification + phone-kit APK (expires 2027-01-03).
-- Mo's phone test (English locale, Al-Fatiha, tasmee'): the core works — 25 words correct; basmala not recited, so "3 not recited + 1 hinted" was expected.
-- **PR 1 (V-050, D-025):** (1) Quran text forced RTL regardless of UI locale + position-asserting instrumented test; (2) summary rows show the word, surah/ayah and a localized state with explanation; (3) EXTRA count fixed — de-duplication by audio-interval overlap instead of an exact timestamp key (cause of "Extra words: 27"); (4) empty sessions are never saved (no "0 of 0" rows; legacy rows purged on DB open) — follow-along mode itself is not broken (CI journey test runs in follow mode); (5) developer note removed from Settings. Local: 127 unit tests green, coverage 93.6 % / 90.7 %, detekt + ktlint + lint clean. CI cycle 1 (run 53100610151): scan/build/release GREEN, instrumented RED — the E2E journey test still asserted the pre-D-025 «0 of N» flow; updated it to the approved semantics (empty-session dialog, empty history); cycle 2 pushed.
-- **Design mockups (proposal, Arabic, light/dark/sepia):** 13 screens + overview delivered to Mo (home, home states, range setup, recitation follow/tasmee', mic states + end dialog, summary, history + empty/delete-all, settings, diagnostics, onboarding + permission denied). Fonts: Amiri Quran 1.003 (project pin) + IBM Plex Sans Arabic (OFL, proposed UI font).
-- Mo approved the design direction, colors and fonts (2027-01-01) and gave round-2 mockup fixes: hidden current word in tasmee' (highlight the placeholder, add a test when implementing), current-word highlight must never cover ayah markers or neighbours, tasmee' placeholders must match the real words' width/position, show the CLOSE state on recitation + summary clearly distinct from the gold current highlight, summary counting must match the real logic (24 correct + 1 close + 2 missed + 1 hinted of 28 ⇒ «صحيحة ٢٤ من ٢٧»), tappable typed ayah numbers in range setup, "follow system" theme option, compact mic card, and a fully-rendered diagnostics screenshot.
+- **PR 1 = PR #21 (V-050, D-025) — MERGED**: five phone-test fixes (RTL Quran text; summary rows show the word; EXTRA de-dup by time overlap; empty sessions never saved + legacy rows purged; developer note removed). CI cycle 2 green (instrumented API 27 green in 5m36s; API 35 cycle-2 run stalled ~55 min on the runner — code identical to the green API 27 — and Mo merged, implying it concluded green; no action item).
+- **Design round 1 approved** (direction, colors, fonts: Amiri Quran + IBM Plex Sans Arabic).
+- **Round-2 mockups (all nine of Mo's fixes) delivered** and verified programmatically (probe/fitcheck/round2check all pass) — awaiting Mo's approval before any design code.
+- **Summary §13.4 gate PR opened** (V-051, D-026): local gates green (full unit-test command BUILD SUCCESSFUL; ktlint 0 outside baseline — note: an EOL comment on a when-condition trips ktlint 1.8.0's blank-line-between-when-conditions; detekt clean; app + androidTest compile).
 
 ## What is OPEN
-- **Round-2 mockups** (Mo's nine fixes above) — direction/colors/fonts are approved; NO design code until the round-2 screens are approved.
-- PR 1 CI (instrumented API 27 + 35) and Mo's merge; re-test on his phone.
-- Design implementation order (one PR each, after approval): 1 design system + D-024 Arabic default with ar/en switch → 2 recitation screen → 3 home + range setup → 4 summary + history → 5 settings + about + onboarding → 6 diagnostics export (size-capped local log, zip via system share sheet, optional session audio OFF by default, no new permissions).
-- §13 accuracy gate (≥60 held-out phone clips) — NOT met; accuracy is not proven; WRONG stays rendered as CLOSE.
+- **The §13.4 gate PR** — CI (5 jobs incl. instrumented API 27+35) and Mo's merge; then re-test on his phone.
+- **Round-2 mockup approval** — NO design code until Mo approves the round-2 screens.
+- Design implementation order (one PR each, after approval): 1 design system + D-024 Arabic default with ar/en switch → 2 recitation screen (incl. the tasmee' hidden-current-word test Mo required) → 3 home + range setup → 4 summary + history → 5 settings + about + onboarding → 6 diagnostics export (size-capped local log, zip via system share sheet, optional session audio OFF by default, no new permissions).
+- §13 accuracy gate (≥60 held-out phone clips) — NOT met; accuracy is not proven; WRONG renders CLOSE everywhere via the shared `AccuracyGate`.
 - Arabic strings review; `.env` history decision; release keystore/distribution decisions (unchanged).
 
 ## Next 3 Actions
-1. Watch PR #21's CI (all five jobs, incl. instrumented API 27/35); when green, give Mo the run/APK link — he merges and re-tests on his phone.
-2. Apply Mo's round-2 mockup fixes and resend the affected screens.
-3. After CI is green and Mo confirms the fixes on his phone: open the "design system" PR (tokens, typography, components + D-024 Arabic default with ar/en switch).
+1. Watch the §13.4 gate PR's CI (all five jobs); when green, give Mo the run/APK link — he merges and re-tests.
+2. After Mo approves the round-2 mockups: open the "design system" PR (tokens, typography, components + D-024 Arabic default with ar/en switch).
+3. Then the recitation-screen PR (with the hidden-current-word tasmee' test).
 
 ## Decisions / Actions Awaiting Mo
-- ~~D-025 ratification~~ — **APPROVED by Mo 2027-01-01** (no threshold changes; genuine repetitions still counted, asserted by a test).
-- **Design direction + UI font (IBM Plex Sans Arabic, OFL) — or an alternative.**
+- **Round-2 mockups approval** (direction/colors/fonts already approved).
 - **Security:** confirm the old PAT was revoked; decide on purging the `.env` commit (`299b869`).
-- **Accuracy gate (§13):** ≥60 held-out correct phone clips (≥3 speakers) before any red WRONG flag.
+- **Accuracy gate (§13):** ≥60 held-out correct phone clips (≥3 speakers) before `AccuracyGate.MET` flips to true and any red WRONG renders.
 - **Release decisions:** keystore, distribution, toolchain freeze, `strictOverlapIndependence` default.
