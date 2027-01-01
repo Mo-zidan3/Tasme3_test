@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
  * no-op `onSurahSelected`. RED-first on main (empty list / no navigation / onboarding
  * shown despite the grant); the ReaderViewModel + wiring turn them green.
  *
- * The CI emulator runs en-US → screen strings resolve to the ENGLISH defaults (same
+ * D-024: the en-US emulator still gets the Arabic UI by default (same
  * convention as MainActivityUiTest); surah names are Arabic DATA from the committed
  * Tanzil-derived table (locale-independent). The injected-failing-loader half of the
  * §11 error gate needs the Hilt seam that lands with the implementation
@@ -103,9 +103,9 @@ class ReaderFlowInstrumentedTest {
 
     private companion object {
         const val TIMEOUT_MS = 30_000L
-        const val ONBOARDING_ALLOW = "Allow microphone and continue"
-        const val RANGE_PICKER_TITLE = "Choose the ayah range"
-        const val ERROR_CARD = "The surah list failed to load. Retry?"
+        const val ONBOARDING_ALLOW = "السماح بالمايكروفون والمتابعة"
+        const val RANGE_PICKER_TITLE = "اختر نطاق الآيات"
+        const val ERROR_CARD = "تعذّر تحميل قائمة السور. إعادة المحاولة؟"
         const val FATIHA_ROW = "1. الفاتحة"
     }
 }

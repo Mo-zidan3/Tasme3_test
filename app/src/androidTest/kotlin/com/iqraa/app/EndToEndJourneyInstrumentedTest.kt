@@ -102,16 +102,16 @@ class EndToEndJourneyInstrumentedTest {
     private companion object {
         const val TIMEOUT_MS = 30_000L
         const val LONG_TIMEOUT_MS = 120_000L
-        const val ONBOARDING_ALLOW = "Allow microphone and continue"
+        const val ONBOARDING_ALLOW = "السماح بالمايكروفون والمتابعة"
         const val FATIHA_ROW = "1. الفاتحة"
-        const val RANGE_TITLE = "Choose the ayah range"
-        const val START = "Start recitation"
+        const val RANGE_TITLE = "اختر نطاق الآيات"
+        const val START = "ابدأ التلاوة"
         const val FIRST_WORD = "بِسْمِ"
-        const val END = "End session"
-        const val SUMMARY_ZERO = "Correct: 0 of"
-        const val EMPTY_TITLE = "No recitation captured"
-        const val GO_BACK = "Go back"
-        const val HISTORY_EMPTY = "No sessions yet. Recite something first."
-        const val HISTORY_TAB = "History"
+        const val END = "إنهاء الجلسة"
+        const val SUMMARY_ZERO = "صحيحة: ٠ من"
+        const val EMPTY_TITLE = "لم نلتقط أي تلاوة"
+        const val GO_BACK = "رجوع"
+        const val HISTORY_EMPTY = "لا توجد جلسات بعد. ابدأ بتلاوة شيء أولًا."
+        const val HISTORY_TAB = "السجل"
     }
 }

@@ -3,13 +3,16 @@ package com.iqraa.core.designsystem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -34,6 +37,13 @@ val QuranTextStyle: TextStyle =
         lineHeight = 44.sp,
     )
 
+/** The bundled Amiri Quran is shared by the reader and the summary. */
+@Composable
+fun quranFontFamily(): FontFamily {
+    val assets = LocalContext.current.assets
+    return remember(assets) { FontFamily(Font("fonts/AmiriQuran.ttf", assets)) }
+}
+
 /**
  * §10 Quran text rendering: Amiri Quran (OFL, D-006 asset) per-word styled by §10.2 state
  * encoding — color + glyph/underline decoration + label, NEVER color-only.
@@ -53,12 +63,18 @@ fun QuranText(
 ) {
     require(words.size == states.size) { "words/states size mismatch" }
     // T9: adapt to the active surface BEFORE building spans (AA contrast on dark too)
+    val scale = LocalQuranFontScale.current
     val adaptedStates = states.map { s -> s?.adapted() }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         Text(
             text = annotatedQuran(words, adaptedStates),
             modifier = modifier,
-            style = QuranTextStyle.copy(fontFamily = fontFamily ?: FontFamily.Default),
+            style =
+                QuranTextStyle.copy(
+                    fontFamily = fontFamily ?: quranFontFamily(),
+                    fontSize = QuranTextStyle.fontSize * scale,
+                    lineHeight = QuranTextStyle.lineHeight * scale,
+                ),
             textAlign = textAlign,
             onTextLayout = onTextLayout,
         )

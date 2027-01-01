@@ -2,6 +2,7 @@ License and attribution texts shipped with this app (rendered in About).
   MIT-models.txt          — Abdou/quran-asr-small & quran-asr-tiny (MIT)
   Apache-2.0.txt          — sherpa-onnx, ONNX Runtime, AndroidX, Dagger/Hilt, Kotlin
   OFL-1.1-AmiriQuran.txt  — Amiri Quran font (SIL Open Font License 1.1)
+  OFL-1.1-IBMPlexSansArabic.txt — IBM Plex Sans Arabic (SIL Open Font License 1.1)
   CC-BY-3.0-Tanzil.txt    — Tanzil Quran Text notice (verbatim block)
   CC-BY-4.0-tlog.txt      — CC-BY-4.0 (tarteel-ai/tlog training-data credit)
 

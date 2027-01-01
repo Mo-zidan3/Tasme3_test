@@ -20,9 +20,21 @@ import java.io.IOException
 class SettingsRepository(
     private val dataStore: DataStore<Preferences>,
 ) {
+    private val languageKey = stringPreferencesKey(DataStoreKeys.LANGUAGE)
     private val onboardingKey = booleanPreferencesKey(DataStoreKeys.ONBOARDING_COMPLETED)
     private val presetKey = stringPreferencesKey(DataStoreKeys.PRESET)
     private val modelOverrideKey = stringPreferencesKey(DataStoreKeys.MODEL_OVERRIDE)
+
+    /** D-024: an absent or unsupported preference always starts in Arabic. */
+    val language: Flow<String> =
+        dataStore.data
+            .catch { if (it is IOException) emit(emptyPreferences()) else throw it }
+            .map { if (it[languageKey] == ENGLISH) ENGLISH else ARABIC }
+
+    suspend fun setLanguage(language: String) {
+        require(language == ARABIC || language == ENGLISH)
+        dataStore.edit { it[languageKey] = language }
+    }
 
     /** V-048: true once the user completed onboarding (granted or continued without). */
     val onboardingCompleted: Flow<Boolean> =
@@ -61,6 +73,8 @@ class SettingsRepository(
     suspend fun modelOverrideNow(): String = modelOverride.first()
 
     companion object {
+        const val ARABIC = "ar"
+        const val ENGLISH = "en"
         const val PRESET_CONSERVATIVE = "CONSERVATIVE"
         const val PRESET_BALANCED = "BALANCED"
     }

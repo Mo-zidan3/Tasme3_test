@@ -13,7 +13,7 @@
     <string name="mic_unavailable">تعذّر الوصول إلى المايك</string>
     <string name="resume_countdown_fmt">استئناف خلال %1$d…</string>
     <string name="correct_count_fmt">صحيحة: %1$d من %2$d</string>
-    <string name="close_count_fmt">قريبة من النص: %1$d</string>
+    <string name="close_count_fmt">غير مؤكدة: %1$d</string>
     <string name="previous_session_summary">ملخص الجلسة السابقة</string>
     <string name="limitations_text">يقارن النموذج حروف التلاوة فقط؛ بعض الكلمات القرآنية المختلفة قد تتطابق لديه. هذه خاصية في أبجدية مخرجات النموذج، وليست خطأً في تلاوتك.</string>
     <string name="permission_rationale_title">إذن المايكروفون</string>
@@ -30,7 +30,7 @@
     <string name="about_title">حول التطبيق</string>
     <string name="about_licenses_title">التراخيص</string>
     <string name="about_tanzil_attribution">نص القرآن: تنزيل (tanzil.net) — CC-BY 3.0</string>
-    <string name="about_font_attribution">خط المصحف: أميري قرآن (OFL)</string>
+    <string name="about_font_attribution">خط المصحف: أميري قرآن (OFL) · خط الواجهة: IBM Plex Sans Arabic (OFL)</string>
 
     <!-- V-048 app-shell strings — Arabic PRIMARY. -->
     <string name="nav_reader">اقرأ</string>

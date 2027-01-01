@@ -3,6 +3,7 @@ package com.iqraa.app
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
@@ -68,6 +69,25 @@ class MainActivityUiTest {
         device.setOrientationNatural()
         activityRule.waitForIdle()
         activityRule.onNodeWithText("1. الفاتحة").assertExists()
+    }
+
+    @Test
+    fun arabicDefault_switchPersistsAcrossRecreation_andDiagnosticsStayAvailable() {
+        awaitText("الإعدادات")
+        activityRule.onNodeWithText("الإعدادات").performClick()
+        awaitText("English")
+        activityRule.onNodeWithText("English").performClick()
+        awaitText("Share diagnostics log")
+        activityRule.activityRule.scenario.recreate()
+        awaitText("Share diagnostics log")
+        activityRule.onNodeWithText("العربية").performClick()
+        awaitText("مشاركة سجل التشخيص")
+    }
+
+    private fun awaitText(text: String) {
+        activityRule.waitUntil(timeoutMillis = 30_000) {
+            activityRule.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
     }
 
     // fontScale2_rendersWords moved to ReciteUiTest (a component rule): a SECOND setContent

@@ -8,4 +8,7 @@
     <string name="model_title">Recognition model</string>
     <string name="model_small">Accurate</string>
     <string name="model_tiny">Light mode</string>
+    <string name="language_title">App language</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_english">English</string>
 </resources>
