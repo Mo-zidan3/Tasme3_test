@@ -1,8 +1,11 @@
 package com.iqraa.tasmee.ui
 
+import android.content.Context
+import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -25,8 +28,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -50,6 +55,7 @@ import com.iqraa.feature.recite.ModelLoadErrorCard
 import com.iqraa.feature.recite.ReciteFlowViewModel
 import com.iqraa.feature.recite.ReciteScreen
 import com.iqraa.feature.recite.ReciteUiState
+import com.iqraa.feature.recite.SessionDiagnosticsLog
 import com.iqraa.feature.recite.SummaryScreen
 import com.iqraa.feature.recite.SummaryUiState
 import com.iqraa.feature.recite.SummaryViewModel
@@ -58,6 +64,7 @@ import com.iqraa.feature.settings.SettingsViewModel
 import com.iqraa.tasmee.MainViewModel
 import com.iqraa.tasmee.R
 import com.iqraa.tasmee.StartState
+import java.io.File
 
 /**
  * V-048 (issue #11): the wired app shell — replaces MainActivity's skeleton (emptyList
@@ -67,7 +74,10 @@ import com.iqraa.tasmee.StartState
  */
 @Composable
 @Suppress("FunctionName") // Compose convention: composables are PascalCase
-fun AppRoot(mainViewModel: MainViewModel = hiltViewModel()) {
+fun AppRoot(
+    mainViewModel: MainViewModel = hiltViewModel(),
+    diagnosticsLog: SessionDiagnosticsLog,
+) {
     val start by mainViewModel.start.collectAsState()
     when (val s = start) {
         StartState.Resolving -> {
@@ -103,7 +113,7 @@ fun AppRoot(mainViewModel: MainViewModel = hiltViewModel()) {
                         recite = { ReciteRoute(nav) },
                         summary = { SummaryRoute(nav) },
                         history = { HistoryRoute(nav) },
-                        settings = { SettingsRoute(nav) },
+                        settings = { SettingsRoute(nav, diagnosticsLog = diagnosticsLog) },
                         about = {
                             AboutScreen(
                                 noticeFiles =
@@ -400,17 +410,55 @@ private fun HistoryRoute(
     )
 }
 
-/** F6 settings — preset + model persisted to DataStore. */
+/** F6 settings — preset + model persisted to DataStore, plus the diagnostics share. */
 @Composable
 @Suppress("FunctionName") // Compose convention: composables are PascalCase
 private fun SettingsRoute(
     nav: NavHostController,
     viewModel: SettingsViewModel = hiltViewModel(),
+    diagnosticsLog: SessionDiagnosticsLog,
 ) {
     val state by viewModel.state.collectAsState()
-    SettingsScreen(
-        state = state,
-        onPresetSelected = viewModel::setPreset,
-        onModelSelected = viewModel::setModelOverride,
-    )
+    Column(Modifier.fillMaxSize()) {
+        SettingsScreen(
+            state = state,
+            onPresetSelected = viewModel::setPreset,
+            onModelSelected = viewModel::setModelOverride,
+            modifier = Modifier.weight(1f),
+        )
+        // Debug aid (Mo's phone-test investigation): the last session's per-window
+        // recognizer output + state changes, TEXT ONLY (no audio), via the share sheet.
+        val context = LocalContext.current
+        Button(
+            onClick = { shareDiagnosticsLog(context, diagnosticsLog) },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(all = 16.dp),
+        ) {
+            Text(stringResource(R.string.diagnostics_share))
+        }
+    }
+}
+
+/**
+ * Writes the diagnostics log to a cacheDir .txt and hands it to the system share sheet.
+ * No new permissions: FileProvider grants the chosen target temporary read access.
+ */
+private fun shareDiagnosticsLog(
+    context: Context,
+    log: SessionDiagnosticsLog,
+) {
+    val dir = File(context.cacheDir, "diagnostics").apply { mkdirs() }
+    val file = File(dir, "iqraa-diagnostics.txt")
+    file.writeText(log.text())
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val send =
+        Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, "Iqraa — diagnostics log (text only, no audio)")
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+    context.startActivity(Intent.createChooser(send, context.getString(R.string.diagnostics_share)))
 }

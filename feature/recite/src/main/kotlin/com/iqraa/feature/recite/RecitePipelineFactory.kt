@@ -4,6 +4,7 @@ import android.content.Context
 import com.iqraa.core.align.ExpectedWord
 import com.iqraa.core.align.RecitationTrackerImpl
 import com.iqraa.core.align.TrackerConfig
+import com.iqraa.core.align.model.Observation
 import com.iqraa.core.asr.RecitationRecognizer
 import com.iqraa.core.asr.SileroVad
 import com.iqraa.core.audio.Segmenter
@@ -36,12 +37,13 @@ class RecitePipelineFactory
             expected: List<ExpectedWord>,
             config: TrackerConfig,
             chunkSource: ChunkSource,
+            observationSink: ((Observation) -> Unit)? = null,
         ): Pair<RecitePipeline, ReciteViewModel> {
             val tracker =
                 RecitationTrackerImpl().apply {
                     reset(expected, config)
                 }
-            val session = ReciteSession(recognizer, tracker)
+            val session = ReciteSession(recognizer, tracker, observationSink)
             val vad = SileroVad(context.assets, VAD_ASSET)
             val engine =
                 PipelineEngine(

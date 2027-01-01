@@ -83,6 +83,7 @@ class ReciteFlowViewModel
         private val settings: SettingsRepository,
         private val sessions: SessionRepository,
         private val chunkSources: ChunkSourceProvider,
+        private val diagnostics: SessionDiagnosticsLog,
         savedStateHandle: SavedStateHandle,
     ) : ViewModel() {
         val surah: Int = savedStateHandle.get<Int>("surah") ?: DEFAULT_SURAH
@@ -109,6 +110,9 @@ class ReciteFlowViewModel
         private var sessionId = 0L
         private var startedAt = 0L
         private var checkpointJob: Job? = null
+
+        /** Previous per-word states — diffed against each update to log every state change. */
+        private var lastStates: MutableList<WordState> = mutableListOf()
 
         init {
             prepare()
@@ -143,11 +147,22 @@ class ReciteFlowViewModel
                                 expected = expected,
                                 config = config,
                                 chunkSource = chunkSources.newSource(),
+                                observationSink = diagnostics::window,
                             )
                         }
                     pipeline = p
                     recite = vm
                     startedAt = System.currentTimeMillis()
+                    lastStates = MutableList(expected.size) { WordState.PENDING }
+                    diagnostics.sessionStart(
+                        surah = surah,
+                        fromAyah = fromAyah,
+                        toAyah = toAyah,
+                        mode = if (tasmeeMode) MODE_TASMEE else MODE_FOLLOW,
+                        preset = presetInUse,
+                        modelId = modelIdInUse,
+                        modelRev = modelRevInUse,
+                    )
                     observeSession(p, vm)
                     _state.value =
                         ReciteUiState.Session(
@@ -177,6 +192,14 @@ class ReciteFlowViewModel
 
         /** §10.3: the tasmee' hint (HINTED terminal). */
         fun hint() {
+            val u = pipeline?.session?.updates?.value
+            val idx =
+                (0 until expected.size).firstOrNull {
+                    (u?.states?.get(it) ?: WordState.PENDING) == WordState.PENDING
+                }
+            if (idx != null) {
+                diagnostics.hint(idx, expectedEntries.getOrNull(idx)?.display.orEmpty())
+            }
             pipeline?.session?.hint()
         }
 
@@ -220,6 +243,15 @@ class ReciteFlowViewModel
                         if (sessionId != 0L) sessions.deleteSession(sessionId)
                         0L
                     }
+                diagnostics.sessionEnd(
+                    correct = summary.correct,
+                    close = summary.close,
+                    wrong = summary.wrong,
+                    missed = summary.missed,
+                    hinted = summary.hinted,
+                    extra = summary.extra,
+                    saved = sessionId != 0L,
+                )
                 _state.value = ReciteUiState.Ended(summary, sessionId)
             }
         }
@@ -246,6 +278,7 @@ class ReciteFlowViewModel
                 p.session.updates.collect { u ->
                     val current = _state.value
                     if (current is ReciteUiState.Session) {
+                        logStateChanges(u)
                         // tasmee' placeholders reveal as words reach CORRECT/CLOSE (§9.6)
                         _state.value =
                             current.copy(
@@ -271,6 +304,23 @@ class ReciteFlowViewModel
                         if (sessionId == 0L) sessionId = id
                     }
                 }
+        }
+
+        /**
+         * Diffs the update's per-word states against the previous snapshot and logs every
+         * transition (diagnostics aid — Mo's phone-test early-reveal investigation).
+         */
+        private fun logStateChanges(u: TrackerUpdate?) {
+            if (u == null) return
+            if (lastStates.size != expected.size) return
+            for (i in expected.indices) {
+                val to = u.states[i] ?: WordState.PENDING
+                val from = lastStates[i]
+                if (to != from) {
+                    diagnostics.stateChange(i, expectedEntries.getOrNull(i)?.display.orEmpty(), from, to)
+                    lastStates[i] = to
+                }
+            }
         }
 
         /**

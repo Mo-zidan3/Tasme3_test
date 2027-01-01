@@ -45,4 +45,7 @@
     <string name="empty_session_title">No recitation captured</string>
     <string name="empty_session_body">We could not recognise any word in this session, so it was not saved. Check that the microphone is working and try again.</string>
     <string name="empty_session_action">Go back</string>
+
+    <!-- Debug aid (phone-test investigation): text-only session log, shared via the system share sheet. -->
+    <string name="diagnostics_share">Share diagnostics log</string>
 </resources>
