@@ -329,13 +329,17 @@ private fun ReciteRoute(
                 // PR 1: nothing was recognised, so nothing is saved (no "0 of 0" history row).
                 // Tell the user plainly and return to the reader instead of an empty summary.
                 val backToReader = { nav.navigate("reader") { popUpTo("reader") { inclusive = true } } }
+                // Resolve strings in the app locale before the dialog creates its own Android context.
+                val emptyTitle = stringResource(R.string.empty_session_title)
+                val emptyMessage = stringResource(R.string.empty_session_body)
+                val goBack = stringResource(R.string.empty_session_action)
                 AlertDialog(
                     onDismissRequest = backToReader,
-                    title = { Text(stringResource(R.string.empty_session_title)) },
-                    text = { Text(stringResource(R.string.empty_session_body)) },
+                    title = { Text(emptyTitle) },
+                    text = { Text(emptyMessage) },
                     confirmButton = {
                         TextButton(onClick = backToReader) {
-                            Text(stringResource(R.string.empty_session_action))
+                            Text(goBack)
                         }
                     },
                 )

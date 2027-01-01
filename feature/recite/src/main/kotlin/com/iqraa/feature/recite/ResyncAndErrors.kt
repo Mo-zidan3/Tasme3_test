@@ -29,9 +29,12 @@ fun ResyncPickerDialog(
     onAyahPicked: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    // Resolve strings in the app locale before the dialog creates its own Android context.
+    val pickerTitle = stringResource(R.string.resync_title)
+    val cancelLabel = stringResource(R.string.resync_cancel)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.resync_title)) },
+        title = { Text(pickerTitle) },
         text = {
             Column {
                 (fromAyah..toAyah).forEach { ayah ->
@@ -45,7 +48,7 @@ fun ResyncPickerDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.resync_cancel)) }
+            TextButton(onClick = onDismiss) { Text(cancelLabel) }
         },
     )
 }
