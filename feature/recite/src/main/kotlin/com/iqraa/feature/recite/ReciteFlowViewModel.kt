@@ -57,6 +57,7 @@ sealed interface ReciteUiState {
         val tinyModel: Boolean,
     ) : ReciteUiState
 
+    /** §11: [sessionId] is 0 when the session ended without any tracked result (nothing saved). */
     data class Ended(
         val summary: TasmeeSummary,
         val sessionId: Long,
@@ -201,14 +202,24 @@ class ReciteFlowViewModel
             prepare(other)
         }
 
-        /** Ends the session: stop capture, write the §15 history row, emit the §9.6 summary. */
+        /**
+         * Ends the session: stop capture, write the §15 history row, emit the §9.6 summary.
+         * A session in which no expected word received any result is NEVER saved (PR 1: history
+         * showed "0 of 0" rows) — [ReciteUiState.Ended.sessionId] is then 0.
+         */
         fun endSession() {
             val p = pipeline ?: return
             recite?.stop()
             checkpointJob?.cancel()
             viewModelScope.launch {
                 val summary = p.session.summary()
-                sessionId = sessions.checkpoint(sessionEntity(ended = true, summary), flagsFor(p.session.updates.value))
+                sessionId =
+                    if (summary.hasResults) {
+                        sessions.checkpoint(sessionEntity(ended = true, summary), flagsFor(p.session.updates.value))
+                    } else {
+                        if (sessionId != 0L) sessions.deleteSession(sessionId)
+                        0L
+                    }
                 _state.value = ReciteUiState.Ended(summary, sessionId)
             }
         }
@@ -244,13 +255,17 @@ class ReciteFlowViewModel
                     }
                 }
             }
-            // §11: checkpoint after each FINAL observation (cheap, transactional, no audio/text)
+            // §11: checkpoint after each FINAL observation (cheap, transactional, no audio/text).
+            // PR 1: no row is written until the session has at least one tracked result — an
+            // empty session must never reach history.
             checkpointJob =
                 viewModelScope.launch {
                     p.session.checkpointEvents.collect {
+                        val summary = p.session.summary()
+                        if (!summary.hasResults) return@collect
                         val id =
                             sessions.checkpoint(
-                                sessionEntity(ended = false, summary = p.session.summary()),
+                                sessionEntity(ended = false, summary),
                                 flagsFor(p.session.updates.value),
                             )
                         if (sessionId == 0L) sessionId = id

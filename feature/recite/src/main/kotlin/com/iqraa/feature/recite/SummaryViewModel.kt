@@ -5,12 +5,18 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.iqraa.core.align.WordState
 import com.iqraa.core.data.SessionRepository
+import com.iqraa.core.data.db.SessionEntity
 import com.iqraa.core.data.db.WordFlagEntity
+import com.iqraa.core.quran.ExpectedWords
+import com.iqraa.core.quran.QuranText
+import com.iqraa.core.quran.SurahNames
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** The persisted §9.6 summary as stored (§15) — counts only, no audio/transcripts. */
@@ -36,8 +42,12 @@ sealed interface SummaryUiState {
 /**
  * V-048 (issue #11): the summary screen's state — loads the persisted session row + word
  * flags from Room (which is also the proof the history write happened). The §9.6 flagged
- * rows (WRONG+MISSED) are tappable in the screen — the tap reveals the word's ayah and
- * state (minimal functioning "jumps to word"; the full text-jump stays Phase-4).
+ * rows (WRONG+MISSED) are tappable in the screen — the tap reveals the word's state
+ * explanation (the full text-jump stays Phase-4).
+ *
+ * PR 1: each flagged row now carries the WORD itself (Uthmani, re-derived from the committed
+ * Tanzil asset for the session's range — §15 stores no text by design), its surah name and
+ * ayah, so the list no longer reads "1:1 · Not recited" three times without the word.
  */
 @HiltViewModel
 class SummaryViewModel
@@ -70,17 +80,47 @@ class SummaryViewModel
                                 hinted = row.countsHinted,
                                 extra = row.countsExtra,
                             ),
-                            flags.map { it.toFlaggedWord() },
+                            flaggedWords(row, flags),
                         )
                 }
             }
         }
 
-        private fun WordFlagEntity.toFlaggedWord(): FlaggedWord =
-            FlaggedWord(
-                surah = surah,
-                ayah = ayah,
-                text = "",
-                state = WordState.valueOf(state),
-            )
+        /**
+         * The flagged words for [row]: text and surah name are looked up from the app's own
+         * Quran assets (never stored per session). `globalWordIndex` is the position in the
+         * SAME range-derived list the recite screen tracked, so the lookup is exact.
+         */
+        private suspend fun flaggedWords(
+            row: SessionEntity,
+            flags: List<WordFlagEntity>,
+        ): List<FlaggedWord> {
+            val surahName =
+                withContext(Dispatchers.IO) {
+                    SurahNames
+                        .load()
+                        .firstOrNull { it.number == row.surah }
+                        ?.name
+                        .orEmpty()
+                }
+            val entries =
+                withContext(Dispatchers.IO) {
+                    ExpectedWords.forRange(
+                        QuranText.load().filter { it.surah == row.surah && it.ayah in row.fromAyah..row.toAyah },
+                        row.surah,
+                        row.fromAyah,
+                        row.toAyah,
+                    )
+                }
+            return flags.map { flag ->
+                FlaggedWord(
+                    id = flag.globalWordIndex,
+                    surah = flag.surah,
+                    ayah = flag.ayah,
+                    text = entries.getOrNull(flag.globalWordIndex)?.display.orEmpty(),
+                    surahName = surahName,
+                    state = WordState.valueOf(flag.state),
+                )
+            }
+        }
     }

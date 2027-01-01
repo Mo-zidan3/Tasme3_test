@@ -293,3 +293,38 @@ decode over the SAME width partials already do, no wider.
   choice overrides the default and persists via DataStore (package-independent file names, D-019).
 - **This commit RECORDS the decision only** — the AppCompatDelegate-based locale application
   code lands in a later commit on fix/phase3-wiring (PR #12).
+
+## D-025 — PR 1 correctness fixes from Mo's phone test (2027-01-01) [APPROVED Mo 2027-01-01]
+
+Mo approved D-025 as-is on 2027-01-01 (no threshold changes; genuine repetitions at a new audio
+position must still be counted — asserted by `a real repeat at a new position is still one EXTRA`
+inside the new TrackerFullTest regression).
+Five defects Mo saw on his phone (English locale, Al-Fatiha, tasmee'). No §9 threshold,
+preset, independence rule or default changed; the Quran text asset is untouched.
+
+1. **Quran text is always RTL.** `QuranText` forces `TextDirection.Rtl` on the paragraph and
+   `LocalLayoutDirection.Rtl` around it, independent of the UI locale. Root cause: on an
+   English-locale device Compose laid the paragraph out LTR, so the neutral tasmee'
+   placeholders resolved LTR and rendered at the LEFT end of line 1. Positions are asserted
+   by `QuranTextRtlInstrumentedTest` (word boxes, inside a forced-LTR parent).
+2. **EXTRA de-duplication is by TIME OVERLAP, not an exact timestamp key.** Root cause of
+   "Extra words: 27" on a 28-word session: the key was `(text, startMs/40ms)` and assumed a
+   word gets the identical timestamp in every decode window; a partial and a final decode of
+   the same audio differ by a frame or more, so every word a later window re-covered after
+   the pointer moved past it was counted again. Now an observed word is the SAME spoken word
+   as an earlier one when their audio intervals overlap by ≥50% of the shorter interval
+   (positions accounted by previous observations only; a genuine repeat at a new time still
+   counts once). Untimed fallback unchanged: `(text, windowEndMs)`. The spec's §9.4 text
+   names a 250 ms bucket; the overlap rule is the boundary-robust form of the same intent and
+   keeps the frozen V-031 tests green (two repeats 240 ms apart still count twice).
+3. **Empty sessions are never saved.** `TasmeeSummary.hasResults` (any expected word in any
+   non-PENDING state) gates every checkpoint and the final write; an ended session without
+   results navigates back with a plain message instead of an empty summary. Legacy "0 of 0"
+   rows are purged when the database opens (`SessionDao.PURGE_EMPTY_SESSIONS_SQL`, data-only,
+   schema version unchanged). Follow-along mode itself is NOT broken: the CI journey test
+   `recitation_fixtureThroughRealAssembly_…` runs in `mode = "follow"` and is green.
+4. **Summary rows show the word.** §15 stores no text by design, so `SummaryViewModel`
+   re-derives the Uthmani display word from the committed Tanzil asset for the session's range
+   (same range-derived list the recite screen tracked), plus surah name, ayah and a
+   localized state label + plain-language explanation (resources, ar/en).
+5. **No developer text in the UI.** The Settings "pending product decision" note is removed.

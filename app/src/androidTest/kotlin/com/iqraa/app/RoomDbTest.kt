@@ -76,4 +76,55 @@ class RoomDbTest {
             db.close()
         }
     }
+
+    /** PR 1: the purge that runs when the database opens removes ONLY sessions without results. */
+    @Test
+    fun dao_purgeEmptySessions_removesOnlySessionsWithoutResults() =
+        runBlocking {
+            val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+            val db =
+                Room
+                    .inMemoryDatabaseBuilder(ctx, IqraaDatabase::class.java)
+                    .allowMainThreadQueries()
+                    .build()
+            try {
+                val dao = db.sessionDao()
+
+                fun row(
+                    correct: Int,
+                    endedAt: Long?,
+                ) = SessionEntity(
+                    id = 0L,
+                    startedAt = 1L,
+                    endedAt = endedAt,
+                    mode = "tasmee",
+                    surah = 1,
+                    fromAyah = 1,
+                    toAyah = 1,
+                    modelId = "m",
+                    modelRev = "r",
+                    preset = "p",
+                    configHash = "h",
+                    degradedLevel = 0,
+                    countsCorrect = correct,
+                    countsClose = 0,
+                    countsWrong = 0,
+                    countsMissed = 0,
+                    countsHinted = 0,
+                    countsExtra = 0,
+                    durationMs = 1L,
+                    deviceNote = null,
+                )
+                val emptyEnded = dao.upsertSession(row(correct = 0, endedAt = 2L))
+                val emptyOpen = dao.upsertSession(row(correct = 0, endedAt = null))
+                val real = dao.upsertSession(row(correct = 3, endedAt = 2L))
+
+                assertEquals(2, dao.deleteEmptySessions())
+                assertNull(dao.sessionById(emptyEnded))
+                assertNull(dao.sessionById(emptyOpen))
+                assertNotNull(dao.sessionById(real))
+            } finally {
+                db.close()
+            }
+        }
 }

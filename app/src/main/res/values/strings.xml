@@ -40,4 +40,9 @@
     <string name="nav_about">About</string>
     <string name="end_session">End session</string>
     <string name="summary_done">Done</string>
+
+    <!-- PR 1: a session with no recognised word is not saved (no "0 of 0" history rows). -->
+    <string name="empty_session_title">No recitation captured</string>
+    <string name="empty_session_body">We could not recognise any word in this session, so it was not saved. Check that the microphone is working and try again.</string>
+    <string name="empty_session_action">Go back</string>
 </resources>

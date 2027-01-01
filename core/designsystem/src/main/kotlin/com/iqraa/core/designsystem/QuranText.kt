@@ -2,18 +2,44 @@ package com.iqraa.core.designsystem
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 
 /**
- * §10 Quran text rendering: Amiri Quran (OFL, D-016 asset) per-word styled by §10.2 state
+ * The Quran text style shared by every Quran paragraph/word in the app (§10, PR 1).
+ *
+ * The Quran is read right-to-left regardless of the UI locale. On an English-locale phone
+ * Compose lays the paragraph out LTR, so neutral runs (the tasmee' placeholders) are ordered
+ * left-to-right at the LEFT end of the line (Mo's phone, 2027-01-01). The paragraph direction
+ * is therefore FORCED to RTL here, independent of [LocalLayoutDirection] — the text itself is
+ * never modified (§7.1).
+ */
+val QuranTextStyle: TextStyle =
+    TextStyle(
+        textDirection = TextDirection.Rtl,
+        fontFamily = FontFamily.Default,
+        fontSize = 24.sp,
+        lineHeight = 44.sp,
+    )
+
+/**
+ * §10 Quran text rendering: Amiri Quran (OFL, D-006 asset) per-word styled by §10.2 state
  * encoding — color + glyph/underline decoration + label, NEVER color-only.
+ *
+ * Layout direction is forced to RTL for the Quran text only (see [QuranTextStyle]); the
+ * surrounding screen keeps the app's own layout direction.
  */
 @Suppress("FunctionName") // Compose convention: composables are PascalCase
 @Composable
@@ -23,18 +49,20 @@ fun QuranText(
     modifier: Modifier = Modifier,
     fontFamily: FontFamily? = null,
     textAlign: TextAlign = TextAlign.Right,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
 ) {
     require(words.size == states.size) { "words/states size mismatch" }
     // T9: adapt to the active surface BEFORE building spans (AA contrast on dark too)
     val adaptedStates = states.map { s -> s?.adapted() }
-    Text(
-        text = annotatedQuran(words, adaptedStates),
-        modifier = modifier,
-        fontFamily = fontFamily ?: FontFamily.Default,
-        textAlign = textAlign,
-        fontSize = 24.sp,
-        lineHeight = 44.sp,
-    )
+    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        Text(
+            text = annotatedQuran(words, adaptedStates),
+            modifier = modifier,
+            style = QuranTextStyle.copy(fontFamily = fontFamily ?: FontFamily.Default),
+            textAlign = textAlign,
+            onTextLayout = onTextLayout,
+        )
+    }
 }
 
 /** Build the annotated per-word string: state spans carry BOTH color and decoration. */

@@ -8,5 +8,4 @@
     <string name="model_title">نموذج التعرّف</string>
     <string name="model_small">الدقيق</string>
     <string name="model_tiny">الوضع الخفيف</string>
-    <string name="settings_language_note">تتبع لغة التطبيق لغة جهازك (العربية إذا كان جهازك عربيًا). تثبيت العربية بغض النظر عن لغة الجهاز قرار منتج معلَّق.</string>
 </resources>

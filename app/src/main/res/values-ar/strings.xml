@@ -39,4 +39,9 @@
     <string name="nav_about">حول التطبيق</string>
     <string name="end_session">إنهاء الجلسة</string>
     <string name="summary_done">تم</string>
+
+    <!-- PR 1: الجلسة التي لم يُتعرَّف فيها على أي كلمة لا تُحفظ (لا صفوف «0 من 0» في السجل). -->
+    <string name="empty_session_title">لم نلتقط أي تلاوة</string>
+    <string name="empty_session_body">لم نتعرف على أي كلمة في هذه الجلسة، لذلك لم تُحفظ في السجل. تأكد من أن المايكروفون يعمل ثم حاول مرة أخرى.</string>
+    <string name="empty_session_action">رجوع</string>
 </resources>
