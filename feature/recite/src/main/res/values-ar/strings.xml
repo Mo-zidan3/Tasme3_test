@@ -29,7 +29,7 @@
     <string name="state_missed">لم تُقرأ</string>
     <string name="state_hinted">تلميح</string>
     <string name="explain_correct">قُرئت كما هي في النص.</string>
-    <string name="explain_close">سمعنا كلمة قريبة، لكن لا يمكننا تأكيد مطابقتها للنص.</string>
+    <string name="explain_close">تعذّر تأكيد مطابقة هذه الكلمة للنص.</string>
     <string name="explain_wrong">الذي سمعناه يختلف عن النص. راجع هذه الكلمة من فضلك.</string>
     <string name="explain_missed">لم نسمع هذه الكلمة أثناء التلاوة.</string>
     <string name="explain_hinted">أُظهرت بزر التلميح، ولا تُحسب ضمن النتيجة.</string>

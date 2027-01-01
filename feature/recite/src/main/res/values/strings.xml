@@ -29,7 +29,7 @@
     <string name="state_missed">Not recited</string>
     <string name="state_hinted">Hint</string>
     <string name="explain_correct">Recited as written.</string>
-    <string name="explain_close">We heard a similar word but cannot confirm it matches the text.</string>
+    <string name="explain_close">We could not confirm this word matches the text.</string>
     <string name="explain_wrong">What we heard differs from the text. Please review this word.</string>
     <string name="explain_missed">We did not hear this word during the recitation.</string>
     <string name="explain_hinted">Revealed with the hint button. It is not counted in the score.</string>

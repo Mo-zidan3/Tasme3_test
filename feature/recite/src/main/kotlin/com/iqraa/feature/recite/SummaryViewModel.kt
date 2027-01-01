@@ -42,8 +42,8 @@ sealed interface SummaryUiState {
 /**
  * V-048 (issue #11): the summary screen's state — loads the persisted session row + word
  * flags from Room (which is also the proof the history write happened). The §9.6 flagged
- * rows (WRONG+MISSED) are tappable in the screen — the tap reveals the word's state
- * explanation (the full text-jump stays Phase-4).
+ * rows (WRONG+MISSED+CLOSE, D-028 b — every word that stayed hidden is listed) are
+ * tappable in the screen — the tap reveals the word's state explanation (Phase-4).
  *
  * PR 1: each flagged row now carries the WORD itself (Uthmani, re-derived from the committed
  * Tanzil asset for the session's range — §15 stores no text by design), its surah name and
