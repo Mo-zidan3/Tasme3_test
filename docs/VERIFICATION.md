@@ -813,7 +813,7 @@ Defects fixed (all three of Mo's verified defects):
 
 Invariants preserved (existing tests, unmodified): I1 = V-025
 `TRAILING-EXTRA question settled` (19/19 CORRECT) and `MISSED fires` — green in the PR run;
-I2 = V-031 `segment-initial skip still produces MISSED` — green; I3 = V-031
+I2 = V-031 `segment-initial skip still products MISSED` — green; I3 = V-031
 `WRONG fires under default rule and is suppressed under strict overlap` (1/0) — green.
 New tests: RefrainOnlyFinalTest (T1/T1b), SystematicMisdecodeTest (T2a/b/c),
 PerfectRecitationSurahTest (T3: surahs 1, 55 [31 refrains], 77 [10], 112 through the REAL
@@ -852,7 +852,7 @@ at report time is labeled PENDING, never claimed green.
   honestly OPEN in docs/TESTING.md — **Phase 3 NOT claimed DONE until Mo executes them**.
 
 ### V-043 Stage B (T11) — app-shaped §13 harness (PR #7, stacked on T9) (2026-11-24)
-[Superseeded-by note, V-044: the word-union WER numbers quoted below were measured with a
+[Superseded-by note, V-044: the word-union WER numbers quoted below were measured with a
 SCORING BUG and are RETIRED — see the V-043 text; the tracker-replay per-word states are
 the metric. Kept for the record, never quote as a result.]
 - scripts/t11_app_shaped_eval.py: silero VAD (the SHIPPED silero_vad.onnx weights driven
@@ -1167,3 +1167,40 @@ requested by Mo 2027-01-01 right after PR #21 merged.
 **Not claimed:** accuracy remains unproven (§13 gate unmet) — WRONG still renders CLOSE
 everywhere by design. CI (5 jobs incl. instrumented API 27+35 via the `run-instrumented`
 label): see the PR check runs.
+
+### V-052 PR — tasmee' early-reveal investigation: RED repro tests + text-only diagnostics log (2027-01-01, branch `fix/tasmee-reveal`)
+Scope: Mo's phone test showed tasmee' words revealed BEFORE being recited. Part A of his 2027-01-01
+instruction: reproduce the two code-read mechanisms with failing tests first, add a local log now,
+propose the exact reveal rule and WAIT for approval.
+
+**Reproduction (RED — held on the local branch `repro/tasmee-reveal`, intentionally NOT in this PR so
+CI stays green before the approved rule lands):**
+- `absence evidence alone must never reveal a tasmee word`: words 0..3 recited, then a JUMP to words
+  8..10 → word 6 (NEVER spoken) lands CLOSE (one leading-skip absence vote, seen=true) and today's
+  rule reveals it. FAILED exactly as intended: "word 6 was never spoken — absence evidence must not
+  reveal it".
+- `a single unrelated word must never reveal a tasmee word`: the frozen T2a systematic-misdecode
+  stream («الصمد» persistently heard for «الله», sim 0.4 < τ_wrong) → CLOSE with <2 counted votes →
+  today's rule reveals it. FAILED exactly as intended: "«الصمد» is not «الله» — an unrelated word
+  must not reveal it".
+- `a properly recited word still reveals` (CORRECT) — green today and under the proposed rule (guard
+  against over-hiding).
+- Both tests also document the mechanism (assertEquals CLOSE) before asserting the desired behaviour,
+  so a reader sees WHY they are red.
+
+**The log (THIS PR):** `SessionDiagnosticsLog` + `ReciteSession.observationSink` + the
+ReciteFlowViewModel wiring (session meta, every window with recognized words + timestamps, every
+state change with the Uthmani word, hint markers, end summary) + a Settings share row (FileProvider
+cacheDir .txt via the system share sheet; text only; no audio; no INTERNET; last session only;
+size-capped).
+
+**Local verification (sandbox, Google mirror, JDK 21):** full CI test command + `:app:compileDebugKotlin`
++ `:app:compileDebugAndroidTestKotlin` + `:app:lintDebug` + detekt → BUILD SUCCESSFUL. ktlint 1.8.0 →
+0 violations outside the baseline: ReciteSessionTest's pre-existing style debt was RE-EXPOSED by the
+2-line import shift and FIXED in code with `ktlint --format` (mechanical re-indent only; tests green;
+the baseline itself is untouched). New tests: `SessionDiagnosticsLogTest` (4: format pinning, last
+session only, size cap, empty state) + `observation sink receives every decoded window` (ReciteSessionTest).
+
+**Not claimed:** the early-reveal bug is STILL PRESENT — the reveal rule is unchanged until Mo
+approves the proposal (D-027). The early-GREEN-at-the-end-of-Al-Fatiha cause is UNKNOWN — nothing is
+guessed; the log captures the evidence from Mo's next session.
