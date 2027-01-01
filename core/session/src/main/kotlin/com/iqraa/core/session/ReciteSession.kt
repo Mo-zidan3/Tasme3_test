@@ -56,7 +56,8 @@ class ReciteSession(
         return update
     }
 
-    /** §9.6/§10.3: the tasmee' hint — reveals the next expected word (HINTED, terminal). */
+    /** §9.6/§10.3, D-028 (a): the tasmee' hint — reveals the FIRST STILL-HIDDEN word
+     *  (PENDING, CLOSE, WRONG or MISSED — not merely the first PENDING one). HINTED is terminal. */
     fun hint(): TrackerUpdate {
         val update = tracker.hint()
         _updates.value = update

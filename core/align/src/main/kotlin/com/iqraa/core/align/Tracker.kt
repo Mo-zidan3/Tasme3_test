@@ -14,6 +14,22 @@ enum class WordState {
     EXTRA,
 }
 
+/**
+ * D-028 (R1, approved by Mo 2027-01-01): the tasmee' reveal rule — a hidden word is
+ * revealed ONLY on positive confirmation (CORRECT) or the hint itself (HINTED). CLOSE,
+ * WRONG, MISSED and PENDING words keep their placeholder: absence evidence or an
+ * unrelated word must never reveal a word. Threshold-free by design; the single source
+ * of truth for the feature UI and the tests.
+ */
+fun WordState.revealedInTasmee(): Boolean = this == WordState.CORRECT || this == WordState.HINTED
+
+/**
+ * D-028 (a): a word that is neither CORRECT nor HINTED is still hidden (PENDING, CLOSE,
+ * WRONG or MISSED) — the hint targets the FIRST such word, not merely the first PENDING one.
+ */
+val WordState.stillHiddenInTasmee: Boolean
+    get() = this != WordState.CORRECT && this != WordState.HINTED
+
 /** Expected word to track (from core:quran normalized table, Phase 1). */
 data class ExpectedWord(
     val index: Int,
