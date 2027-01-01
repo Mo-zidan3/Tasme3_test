@@ -1,9 +1,14 @@
+import javax.xml.parsers.DocumentBuilderFactory
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
+
+val smokeClass = "com.iqraa.app.ReleaseSmokeInstrumentedTest"
+val smokeFilter = providers.gradleProperty("android.testInstrumentationRunnerArguments.class")
 
 android {
     namespace = "com.iqraa.tasmee"   // §4: dev placeholder; Play release blocker — Mo must supply final id (§18)
@@ -91,7 +96,15 @@ android {
             // reach it). AGP 9 exposes a val MutableList<File> — elements must be Files
             // (run 45369846137: 'val cannot be reassigned' on the String +=).
             testProguardFiles += file("smoke-test-proguard.pro")
+            proguardFiles("smoke-runner.pro")
         }
+    }
+
+    // releaseSmoke inherits release settings, not debug's native source set. The CI
+    // emulator needs the same pinned x86_64 recognizer libraries as debug. Only
+    // connected tests use them. Phone kits and the shipping release stay unchanged.
+    if (smokeFilter.orNull == smokeClass) {
+        sourceSets.getByName("releaseSmoke").jniLibs.srcDir("src/debug/jniLibs")
     }
 
     // T10 (V-045): AGP creates ONE androidTest variant, attached to testBuildType
@@ -183,4 +196,42 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+}
+
+// Some AGP runs exit zero even when instrumentation dies before starting a test.
+// Inspect this variant's fresh JUnit output. A debug logcat line can be stale.
+if (smokeFilter.orNull == smokeClass) {
+    val smokeResults = layout.buildDirectory.dir("outputs/androidTest-results/connected/releaseSmoke")
+    tasks.matching { it.name == "connectedReleaseSmokeAndroidTest" }.configureEach {
+        doLast {
+            val reports = smokeResults.get().asFile.listFiles().orEmpty().filter {
+                it.name.startsWith("TEST-") && it.extension == "xml"
+            }
+            // Gradle may return success even for a crashed runner. Include the
+            // emulator's exception in CI so an early failure is diagnosable.
+            if (System.getenv("GITHUB_ACTIONS") == "true" && reports.any { "testRunFailed" in it.readText() }) {
+                val crash = ProcessBuilder("adb", "logcat", "-b", "crash", "-d", "-t", "60", "AndroidRuntime:E", "*:S")
+                    .redirectErrorStream(true).start()
+                logger.error(crash.inputStream.bufferedReader().use { it.readText() })
+                crash.waitFor()
+            }
+            check(reports.isNotEmpty()) { "No releaseSmoke JUnit results" }
+            val parser = DocumentBuilderFactory.newInstance().apply {
+                setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            }.newDocumentBuilder()
+            for (report in reports) {
+                val xml = parser.parse(report)
+                val cases = xml.getElementsByTagName("testcase")
+                val decoded = (0 until cases.length).any { index ->
+                    val attrs = cases.item(index).attributes
+                    attrs.getNamedItem("classname")?.nodeValue == smokeClass &&
+                        attrs.getNamedItem("name")?.nodeValue == "releaseSmoke_minifiedBuild_decodes_fixture"
+                }
+                check(decoded && listOf("failure", "error", "skipped").all { xml.getElementsByTagName(it).length == 0 }) {
+                    "Missing or unsuccessful minified decode in ${report.name}: ${xml.documentElement.textContent.trim().take(500)}"
+                }
+                logger.lifecycle("Verified minified recognizer decode in ${report.name}")
+            }
+        }
+    }
 }
