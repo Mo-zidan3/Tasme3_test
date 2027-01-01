@@ -6,8 +6,11 @@ import androidx.core.content.ContextCompat
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.iqraa.core.data.SessionRepository
 import com.iqraa.core.data.db.IqraaDatabase
+import com.iqraa.core.data.db.SessionDao
 import com.iqraa.core.data.settings.SettingsRepository
 import com.iqraa.feature.reader.SurahListSource
 import com.iqraa.feature.reader.TanzilSurahListSource
@@ -46,7 +49,21 @@ object AppModule {
         Room
             .databaseBuilder(context, IqraaDatabase::class.java, IqraaDatabase.NAME)
             .addMigrations(*IqraaDatabase.MIGRATIONS)
+            .addCallback(IqraaDatabaseCallback)
             .build()
+
+    /**
+     * PR 1: sessions without any tracked result are never kept (history "0 of 0" rows). Rows
+     * written before that rule existed are purged every time the database opens — a data-only
+     * cleanup, no schema change (version stays 1, no migration).
+     */
+    private val IqraaDatabaseCallback =
+        object : RoomDatabase.Callback() {
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                db.execSQL(SessionDao.PURGE_EMPTY_SESSIONS_SQL)
+                db.execSQL(SessionDao.PURGE_ORPHAN_FLAGS_SQL)
+            }
+        }
 
     @Provides
     @Singleton

@@ -9,6 +9,7 @@ import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -17,6 +18,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -305,10 +307,26 @@ private fun ReciteRoute(
         }
 
         is ReciteUiState.Ended -> {
-            LaunchedEffect(s) {
-                nav.navigate("summary/${s.sessionId}") {
-                    popUpTo("range/{surah}") { inclusive = true }
+            if (s.sessionId != 0L) {
+                LaunchedEffect(s) {
+                    nav.navigate("summary/${s.sessionId}") {
+                        popUpTo("range/{surah}") { inclusive = true }
+                    }
                 }
+            } else {
+                // PR 1: nothing was recognised, so nothing is saved (no "0 of 0" history row).
+                // Tell the user plainly and return to the reader instead of an empty summary.
+                val backToReader = { nav.navigate("reader") { popUpTo("reader") { inclusive = true } } }
+                AlertDialog(
+                    onDismissRequest = backToReader,
+                    title = { Text(stringResource(R.string.empty_session_title)) },
+                    text = { Text(stringResource(R.string.empty_session_body)) },
+                    confirmButton = {
+                        TextButton(onClick = backToReader) {
+                            Text(stringResource(R.string.empty_session_action))
+                        }
+                    },
+                )
             }
         }
     }
