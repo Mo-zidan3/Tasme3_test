@@ -248,6 +248,53 @@ class TrackerTest {
     }
 
     @Test
+    fun `re-covered matched audio with jittered timestamps is never EXTRA (PR 1 phone regression)`() {
+        // Mo's phone (2027-01-01): 27 "extra" words on a 28-word session. Cause: a partial window
+        // re-covers audio a FINAL already matched; the decoder timestamps the SAME words ~80 ms
+        // differently in the two windows, and the leading words sit behind pointer − backWords
+        // (aligned as Extra). The exact (text, startMs/40) key saw "new" words every time.
+        val exp = expected("الحمد", "لله", "رب", "العالمين", "الرحمن", "الرحيم", "مالك")
+        val t = tracker(exp)
+        t.onObservation(
+            obs(
+                listOf(
+                    word("الحمد", 0, 400),
+                    word("لله", 400, 700),
+                    word("رب", 700, 1000),
+                    word("العالمين", 1000, 1600),
+                    word("الرحمن", 1600, 2200),
+                ),
+                0,
+                2200,
+                isFinal = true,
+            ),
+        )
+        assertEquals(5, t.snapshot().pointer)
+        // partial re-covers the same speech, every timestamp shifted by +80 ms (two frames)
+        val u2 =
+            t.onObservation(
+                obs(
+                    listOf(
+                        word("الحمد", 80, 480),
+                        word("لله", 480, 780),
+                        word("رب", 780, 1080),
+                        word("العالمين", 1080, 1680),
+                        word("الرحمن", 1680, 2280),
+                    ),
+                    100,
+                    2300,
+                ),
+            )
+        assertTrue(u2.extras.isEmpty(), "re-covered matched audio is not EXTRA, got ${u2.extras.map { it.text }}")
+        assertEquals(0, t.summary().extra)
+        // a GENUINE repeat later in time occupies its own audio and still counts once
+        // (لله is index 0..1 — behind pointer − backWords and dissimilar to the window, so
+        // it aligns as an Extra move; الحمد would be absorbed as a 0.67-sim CLOSE match)
+        t.onObservation(obs(listOf(word("لله", 3000, 3400)), 3000, 3400))
+        assertEquals(1, t.snapshot().extras.size, "a real repeat at a new position is still one EXTRA")
+    }
+
+    @Test
     fun `null-timing mode - token-index interiority`() {
         val exp = expected("بسم", "الله", "الرحمن", "الرحيم", "مالك", "يوم", "الدين")
         val t = tracker(exp, TrackerConfig())
