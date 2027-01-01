@@ -13,6 +13,7 @@ import com.iqraa.feature.recite.ReciteFlowViewModel
 import com.iqraa.feature.recite.RecitePipelineFactory
 import com.iqraa.feature.recite.ReciteUiState
 import com.iqraa.feature.recite.RecognizerProvider
+import com.iqraa.feature.recite.SessionDiagnosticsLog
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.delay
@@ -97,6 +98,7 @@ class RecitationFlowInstrumentedTest {
                 settings = settings,
                 sessions = sessions,
                 chunkSources = testSources,
+                diagnostics = SessionDiagnosticsLog(),
                 savedStateHandle =
                     SavedStateHandle(
                         mapOf(
@@ -176,6 +178,7 @@ class RecitationFlowInstrumentedTest {
                 settings = settings,
                 sessions = sessions,
                 chunkSources = testSources,
+                diagnostics = SessionDiagnosticsLog(),
                 savedStateHandle =
                     SavedStateHandle(
                         mapOf(

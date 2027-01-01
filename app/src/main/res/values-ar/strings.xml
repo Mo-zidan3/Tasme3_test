@@ -44,4 +44,7 @@
     <string name="empty_session_title">لم نلتقط أي تلاوة</string>
     <string name="empty_session_body">لم نتعرف على أي كلمة في هذه الجلسة، لذلك لم تُحفظ في السجل. تأكد من أن المايكروفون يعمل ثم حاول مرة أخرى.</string>
     <string name="empty_session_action">رجوع</string>
+
+    <!-- Debug aid (phone-test investigation): text-only session log, shared via the system share sheet. -->
+    <string name="diagnostics_share">مشاركة سجل التشخيص</string>
 </resources>
