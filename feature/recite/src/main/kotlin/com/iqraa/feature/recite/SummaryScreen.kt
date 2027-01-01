@@ -30,7 +30,8 @@ import com.iqraa.core.designsystem.QuranTextStyle
 /**
  * T8/V-048: the §9.6 Summary — «صحيحة: X من Y» headline (X = CORRECT only; Y = expected −
  * HINTED − optional basmala, computed by the caller), CLOSE reported separately,
- * per-state counts, and the TAPPABLE flagged-words list (§3 F5, §15 WordFlagEntity rows).
+ * per-state counts, and the TAPPABLE flagged-words list (§3 F5, §15 WordFlagEntity rows —
+ * WRONG + MISSED + CLOSE per D-028 b, so every word that stayed hidden is listed).
  * PR 1: every flagged row shows the WORD (Uthmani, forced RTL), its surah name + ayah and a
  * localized state label; tapping it explains the state in plain language.
  * §13.4: rendered through the SHARED AccuracyGate — while the accuracy gate is unmet WRONG
