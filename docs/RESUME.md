@@ -7,7 +7,7 @@ Take `Mo-zidan3/Tasme3_test` (Iqraa / «اقرأ», `com.iqraa.tasmee`, free ful
 
 ## Current Git & CI State (2027-01-01)
 - `main`: `94684cc` (PR #12 + PR #20 merged; post-#12 run #160 `52057293213` was 5/5 GREEN — V-049).
-- PR 1 `fix/pr1-correctness` (branch pushed; PR opening on it): five fixes from Mo's phone test + tests + D-025 + V-050. CI (including instrumented API 27/35) runs on the PR — check its check runs; the sandbox cannot run emulators.
+- PR 1 = **PR #21** (`fix/pr1-correctness`, open 2027-01-01): five fixes from Mo's phone test + tests + D-025 + V-050. The `run-instrumented` label is on the PR, so the CI synchronize run executes the full matrix (all five jobs, incl. instrumented API 27/35) on the branch — check its check runs; the sandbox cannot run emulators.
 - Orientation rule: read this file, `docs/STATUS.md`, `docs/DECISIONS.md`, `docs/SPEC_DELTAS.md`, `upload/QURAN_APP_SPEC.md` ONCE; resume from here only.
 
 ## What is DONE
@@ -25,7 +25,7 @@ Take `Mo-zidan3/Tasme3_test` (Iqraa / «اقرأ», `com.iqraa.tasmee`, free ful
 - Arabic strings review; `.env` history decision; release keystore/distribution decisions (unchanged).
 
 ## Next 3 Actions
-1. Open PR 1 on `fix/pr1-correctness` and watch its CI (all five jobs, incl. instrumented API 27/35); give Mo the run/APK link.
+1. Watch PR #21's CI (all five jobs, incl. instrumented API 27/35); when green, give Mo the run/APK link — he merges and re-tests on his phone.
 2. Apply Mo's round-2 mockup fixes and resend the affected screens.
 3. After CI is green and Mo confirms the fixes on his phone: open the "design system" PR (tokens, typography, components + D-024 Arabic default with ar/en switch).
 
