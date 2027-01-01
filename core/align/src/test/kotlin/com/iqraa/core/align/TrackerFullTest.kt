@@ -198,6 +198,62 @@ class TrackerTest {
     }
 
     @Test
+    fun `hint targets the first still-hidden word - a CLOSE word before PENDING ones`() {
+        // D-028 (a): the hint must reveal the FIRST word that is still hidden (PENDING,
+        // CLOSE, WRONG or MISSED) — the old first-PENDING rule skipped a CLOSE word and
+        // revealed a LATER pending one instead.
+        val exp = expected("بسم", "الله", "الرحمن", "الرحيم")
+        val t = tracker(exp)
+        // One pause-final: بسم CORRECT, a low-sim substitution («الصمد» for «الله»,
+        // sim 0.4 < τ_wrong) and الرحمن CORRECT — all interior (window minus boundary).
+        // The single interior vote lands الله CLOSE (Conservative-WRONG needs 2);
+        // الرحيم (never addressed) stays PENDING.
+        t.onObservation(
+            obs(
+                listOf(
+                    word("بسم", 400, 700),
+                    word("الصمد", 1000, 1300),
+                    word("الرحمن", 1500, 1800),
+                ),
+                0,
+                2100,
+                isFinal = true,
+            ),
+        )
+        assertEquals(WordState.CORRECT, t.snapshot().states[0])
+        assertEquals(WordState.CLOSE, t.snapshot().states[1])
+        assertEquals(WordState.PENDING, t.snapshot().states[3])
+        t.hint()
+        assertEquals(WordState.HINTED, t.snapshot().states[1], "the CLOSE word is still hidden — the hint must reveal IT, not الرحيم")
+        assertEquals(WordState.PENDING, t.snapshot().states[3])
+        assertEquals(2, t.snapshot().pointer)
+    }
+
+    @Test
+    fun `hint targets a WRONG word before a PENDING one`() {
+        // D-028 (a): WRONG is still hidden too — the old first-PENDING rule skipped it.
+        // Two INDEPENDENT interior low-sim substitution votes (finals with different
+        // windows) confirm Conservative-WRONG for الله; الرحيم stays PENDING.
+        val exp = expected("بسم", "الله", "الرحمن", "الرحيم")
+        val t = tracker(exp)
+        val heard =
+            listOf(
+                word("بسم", 400, 700),
+                word("الصمد", 1000, 1300), // sim 0.4 < τ_wrong — substitution for الله
+                word("الرحمن", 1500, 1800),
+            )
+        t.onObservation(obs(heard, 0, 2100, isFinal = true))
+        assertEquals(WordState.CLOSE, t.snapshot().states[1], "one interior vote → CLOSE")
+        // a final over a DIFFERENT window is independent (§9.2) → the 2nd vote fires WRONG
+        t.onObservation(obs(heard, 0, 2400, isFinal = true))
+        assertEquals(WordState.WRONG, t.snapshot().states[1])
+        assertEquals(WordState.PENDING, t.snapshot().states[3])
+        t.hint()
+        assertEquals(WordState.HINTED, t.snapshot().states[1], "the WRONG word is still hidden — the hint must reveal IT, not الرحيم")
+        assertEquals(WordState.PENDING, t.snapshot().states[3])
+    }
+
+    @Test
     fun `MISSED requires pointer beyond plus 3 and two independent skips`() {
         // Realistic partial sequence: the skip (word 2) is bracketed by matched words
         // in two INDEPENDENT observations while the pointer still allows the back-window
@@ -355,8 +411,8 @@ class TrackerTest {
     fun `summary semantics - CORRECT only in X, HINTED excluded from Y`() {
         val exp = expected("قل", "هو", "الله", "احد")
         val t = tracker(exp)
-        // Realistic window: 4 words over 2.4 s; هو interior (CORRECT); substitutions stay CLOSE;
-        // قل at the start edge is NOT interior → CLOSE until the hint makes it HINTED.
+        // Realistic window: 4 words over 2.4 s; هو interior (CORRECT); the substituted
+        // الله («الصمد», sim < τ_wrong) stays CLOSE; احد never gets a vote → PENDING.
         t.onObservation(
             obs(
                 listOf(word("قل", 0, 600), word("هو", 600, 1200), word("الصمد", 1200, 1800), word("قلب", 1800, 2400)),
@@ -370,13 +426,19 @@ class TrackerTest {
         val before = t.snapshot()
         assertEquals(WordState.CORRECT, before.states[1])
         assertEquals(WordState.CORRECT, before.states[0])
-        t.hint() // hints the first non-terminal word (الله here)
+        // Substituted words stay CLOSE (scoring is untouched by D-028 — only the reveal changed).
+        assertEquals(WordState.CLOSE, before.states[2])
+        assertEquals(WordState.PENDING, before.states[3])
+        // D-028 (a): the hint reveals the FIRST still-hidden word — الله (CLOSE), not احد.
+        t.hint()
+        assertEquals(WordState.HINTED, t.snapshot().states[2])
+        assertEquals(WordState.PENDING, t.snapshot().states[3])
         val s = t.summary()
         assertEquals(2, s.correct)
         assertEquals(3, s.y) // 4 expected − 1 HINTED
         assertEquals("صحيحة: 2 من 3", s.headline)
         assertEquals(1, s.hinted)
-        assertTrue(s.close >= 1, "substituted words stay CLOSE")
+        assertEquals(0, s.close, "the CLOSE word was hinted — the hint never rewrites other words' scoring")
     }
 
     @Test
