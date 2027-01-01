@@ -99,8 +99,8 @@ class ReciteFlowViewModel
         private var expected: List<ExpectedWord> = emptyList()
 
         /** §7.4 Uthmani display source — the SAME entries list [expected] is built from
- *  (single source of truth: `expectedEntries[i].display` is the display of
- *  `expected[i]`; asserted in [deriveDisplayWords] on every read). */
+         *  (single source of truth: `expectedEntries[i].display` is the display of
+         *  `expected[i]`; asserted in [deriveDisplayWords] on every read). */
         private var expectedEntries: List<ExpectedWordEntry> = emptyList()
         private var modelIdInUse = RecognizerProvider.SMALL_ID
         private var modelRevInUse = ""
@@ -226,10 +226,10 @@ class ReciteFlowViewModel
         }
 
         /**
- * Ends the session: stop capture, write the §15 history row, emit the §9.6 summary.
- * A session in which no expected word received any result is NEVER saved (PR 1: history
- * showed "0 of 0" rows) — [ReciteUiState.Ended.sessionId] is then 0.
- */
+         * Ends the session: stop capture, write the §15 history row, emit the §9.6 summary.
+         * A session in which no expected word received any result is NEVER saved (PR 1: history
+         * showed "0 of 0" rows) — [ReciteUiState.Ended.sessionId] is then 0.
+         */
         fun endSession() {
             val p = pipeline ?: return
             recite?.stop()
@@ -307,9 +307,9 @@ class ReciteFlowViewModel
         }
 
         /**
- * Diffs the update's per-word states against the previous snapshot and logs every
- * transition (diagnostics aid — Mo's phone-test early-reveal investigation).
- */
+         * Diffs the update's per-word states against the previous snapshot and logs every
+         * transition (diagnostics aid — Mo's phone-test early-reveal investigation).
+         */
         private fun logStateChanges(u: TrackerUpdate?) {
             if (u == null) return
             if (lastStates.size != expected.size) return
@@ -324,9 +324,9 @@ class ReciteFlowViewModel
         }
 
         /**
- * Display words for the range (Uthmani). In tasmee' mode unrevealed words (PENDING)
- * render as uniform neutral placeholders — no letter/length hints (§10.3).
- */
+         * Display words for the range (Uthmani). In tasmee' mode unrevealed words (PENDING)
+         * render as uniform neutral placeholders — no letter/length hints (§10.3).
+         */
         private fun displayWords(): List<String> =
             deriveDisplayWords(
                 entries = expectedEntries,
