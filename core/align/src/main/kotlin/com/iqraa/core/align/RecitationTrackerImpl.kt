@@ -23,11 +23,17 @@ class RecitationTrackerImpl : RecitationTracker {
     private val seenObservationIds = HashSet<String>()
     private val observations = ArrayList<Observation>()
     private var pointer: Int = 0
-    private val extras = LinkedHashMap<Pair<String, Long>, AsrWord>() // EXTRA dedup (text, startMs/40)
 
-    /** (text, startMs/40) keys that were MATCHED (not extra) — re-observed matched audio is
-     *  never EXTRA (V-031: partials legitimately re-cover audio the pointer passed). */
-    private val matchedPositions = HashSet<Pair<String, Long>>()
+    /** EXTRA stats keyed by first sighting (timed: text + interval; untimed: text + windowEnd). */
+    private val extras = LinkedHashMap<String, AsrWord>()
+
+    /**
+     * Every spoken-word position (startMs..endMs, session-global) the tracker has already
+     * accounted for — matched, merged or EXTRA, in observation order. Audio that a LATER
+     * window re-covers is never a new EXTRA (V-031; PR 1: the exact-grid key double-counted
+     * on Mo's phone: 27 "extra" words on a 28-word session).
+     */
+    private val accountedPositions = ArrayList<Pair<Long, Long>>()
     private var lostSpeechMs: Long = 0
     private var lastAlignedEndMs: Long = 0
     private var lastWasUsable: Boolean = false
@@ -61,7 +67,7 @@ class RecitationTrackerImpl : RecitationTracker {
         observations.clear()
         pointer = 0
         extras.clear()
-        matchedPositions.clear()
+        accountedPositions.clear()
         lostSpeechMs = 0
         lastAlignedEndMs = 0
         lastWasUsable = false
@@ -185,6 +191,9 @@ class RecitationTrackerImpl : RecitationTracker {
         absenceAllowed: Boolean,
     ) {
         val wordCount = obs.words.size
+        // Positions accounted by PREVIOUS observations only: words inside one observation never
+        // overlap in real speech, and a window's own matches must not mask its own extras.
+        val priorPositions = accountedPositions.size
         val matchedIndices =
             alignment.moves.mapNotNull {
                 when (it) {
@@ -203,15 +212,15 @@ class RecitationTrackerImpl : RecitationTracker {
                         if (move.expectedIndex !in anchors && move.observed.startMs != null) {
                             anchors[move.expectedIndex] = move.observed.startMs!!
                         }
-                        if (move.observed.startMs != null) {
-                            matchedPositions.add(move.observed.text to (move.observed.startMs!! / 40))
-                        }
+                        account(move.observed)
                     }
 
                     is Move.Merge -> {
                         if (move.expectedIndex !in anchors && move.first.startMs != null) {
                             anchors[move.expectedIndex] = move.first.startMs!!
                         }
+                        account(move.first)
+                        account(move.second)
                     }
 
                     else -> {}
@@ -285,23 +294,59 @@ class RecitationTrackerImpl : RecitationTracker {
                 }
 
                 is Move.Extra -> {
-                    // §9.4 EXTRA dedup (V-031): key = (text, wordStartMs/40) when timing exists —
-                    // the same spoken word has the SAME session-global startMs in every window
-                    // that contains it (partials re-observe identical audio), so overlapping
-                    // partials collapse to ONE entry. Repeats at a NEW audio position get a new
-                    // key. Fallback without timing: (text, windowEndMs) — one per observation.
-                    // A word whose audio position was EVER matched is re-covered matched audio,
-                    // not an EXTRA — suppressed (V-031).
-                    if (move.observed.startMs != null) {
-                        val key = move.observed.text to (move.observed.startMs!! / 40)
-                        if (key !in matchedPositions && key !in extras) extras[key] = move.observed
-                    } else {
-                        val key = move.observed.text to obs.windowEndMs
-                        if (key !in extras) extras[key] = move.observed
-                    }
+                    recordExtra(move.observed, obs, priorPositions)
                 }
             }
         }
+    }
+
+    /**
+     * §9.4 EXTRA stats (V-031) — recorded only when the word's audio was not already accounted
+     * for by an earlier observation. The same spoken word appears in every window that covers
+     * its audio (overlapping partials, the pause-final, D-021 widened finals) and the decoder
+     * timestamps it slightly differently each time (CTC frame jitter), so identity is by TIME
+     * OVERLAP, never by an exact timestamp key: a word overlapping an earlier accounted
+     * position by ≥ 50% of the shorter interval is the same spoken word. A genuine repeat
+     * occupies its own later interval and still counts. Without timing: one entry per
+     * (text, windowEndMs).
+     */
+    private fun recordExtra(
+        observed: AsrWord,
+        obs: Observation,
+        priorPositions: Int,
+    ) {
+        if (observed.startMs == null) {
+            val key = "${observed.text}:${obs.windowEndMs}"
+            if (key !in extras) extras[key] = observed
+            return
+        }
+        val candidate = intervalOf(observed)
+        val alreadyCovered =
+            (0 until priorPositions).any { i -> sameSpokenWord(accountedPositions[i], candidate) }
+        if (alreadyCovered) return
+        extras["${observed.text}:${candidate.first}:${candidate.second}"] = observed
+        accountedPositions.add(candidate)
+    }
+
+    /** Remember an observed word's audio position (timed words only). */
+    private fun account(observed: AsrWord) {
+        if (observed.startMs != null) accountedPositions.add(intervalOf(observed))
+    }
+
+    private fun intervalOf(observed: AsrWord): Pair<Long, Long> =
+        observed.startMs!! to (observed.endMs ?: (observed.startMs!! + FRAME_SHIFT_MS))
+
+    /** Two timed words are the same spoken word when their audio overlaps by ≥ 50% of the shorter. */
+    private fun sameSpokenWord(
+        accounted: Pair<Long, Long>,
+        candidate: Pair<Long, Long>,
+    ): Boolean {
+        val (aStart, aEnd) = accounted
+        val (bStart, bEnd) = candidate
+        val shorter = minOf(aEnd - aStart, bEnd - bStart)
+        if (shorter <= 0) return aStart == bStart
+        val overlap = minOf(aEnd, bEnd) - maxOf(aStart, bStart)
+        return overlap * 2 >= shorter
     }
 
     /** CORRECT and HINTED are settled states — absence votes against them are pointless. */
@@ -320,15 +365,7 @@ class RecitationTrackerImpl : RecitationTracker {
         alignment: Alignment,
     ) {
         for (move in alignment.moves) {
-            if (move is Move.Extra) {
-                if (move.observed.startMs != null) {
-                    val key = move.observed.text to (move.observed.startMs!! / 40)
-                    if (key !in extras) extras[key] = move.observed
-                } else {
-                    val key = move.observed.text to obs.windowEndMs
-                    if (key !in extras) extras[key] = move.observed
-                }
-            }
+            if (move is Move.Extra) recordExtra(move.observed, obs, accountedPositions.size)
         }
     }
 
@@ -590,4 +627,10 @@ data class TasmeeSummary(
 ) {
     /** «صحيحة: X من Y» */
     val headline: String get() = "صحيحة: $correct من $y"
+
+    /**
+     * True once at least one expected word carries a result (any state but PENDING). A
+     * session without results is empty and is never written to history (PR 1, §15).
+     */
+    val hasResults: Boolean get() = correct + close + wrong + missed + hinted > 0
 }
