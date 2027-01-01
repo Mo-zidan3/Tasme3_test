@@ -308,7 +308,7 @@ Integrity tests (114/6236/sha/notice/basmala-9:1) — GREEN (21 tests in core:qu
   relaxation, null-timing interiority, monotonic pointer, repeats→EXTRA, merge/split, evidence
   precedence, WRONG presets, HINTED terminal, MISSED partial-sequence confirmation.
 - Two real bugs found & fixed during testing (recorded): (1) absence evidence was able to trigger
-  WRONG (a skip is not a misrecognition) — absence now counts only toward MISSED; (2) an
+  WRONG (a skip is not a misrecitation) — absence now counts only toward MISSED; (2) an
   all-EXTRA observation (repeat behind window / ta'awwudh) was discarded as unusable — now
   records EXTRA stats and feeds the lost timer.
 
@@ -816,7 +816,7 @@ Invariants preserved (existing tests, unmodified): I1 = V-025
 I2 = V-031 `segment-initial skip still produces MISSED` — green; I3 = V-031
 `WRONG fires under default rule and is suppressed under strict overlap` (1/0) — green.
 New tests: RefrainOnlyFinalTest (T1/T1b), SystematicMisdecodeTest (T2a/b/c),
-PerfectRecitationSurrahTest (T3: surahs 1, 55 [31 refrains], 77 [10], 112 through the REAL
+PerfectRecitationSurahTest (T3: surahs 1, 55 [31 refrains], 77 [10], 112 through the REAL
 SegmenterSimulator; basmala recited/omitted — OPTIONAL_PREFIX never penalized).
 ALL results SYNTHETIC (simulator streams, not real audio); the §13 phone-mic gate
 (≥60 held-out correct clips, ≥3 speakers, phone mic, FA ≤5%) remains NOT met — WRONG still
