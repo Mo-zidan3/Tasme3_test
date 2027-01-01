@@ -93,6 +93,19 @@ class WeakWindowTest {
     }
 
     @Test
+    fun `a weak window may overlap past words but must start progress at the pointer`() {
+        val tracker = tracker(listOf("اهدنا", "الصرط", "المستقيم"))
+        tracker.onObservation(window(listOf("اهدنا")))
+        val next = tracker.onObservation(window(listOf("اهدا", "الصر"), 1000))
+        assertEquals(2, next.pointer)
+        assertEquals(1, tracker.anchorCount())
+        assertEquals(0, tracker.anchoredIdxAtOrBefore(2000))
+        assertEquals(WordState.CORRECT, next.states[0])
+        assertEquals(WordState.CLOSE, next.states[1])
+        assertEquals(WordState.PENDING, next.states[2])
+    }
+
+    @Test
     fun `a single strong match still licenses the entire mixed span`() {
         val tracker = tracker(listOf("رب", "اهدنا", "الصرط"))
         val result = tracker.onObservation(window(listOf("اهدنا", "الصر")))
