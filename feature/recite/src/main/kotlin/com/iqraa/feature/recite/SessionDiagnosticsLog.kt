@@ -103,7 +103,7 @@ class SessionDiagnosticsLog
             synchronized(lock) {
                 appendLocked(
                     "end ${Instant.now()} correct=$correct close=$close wrong=$wrong missed=$missed " +
-                    "hinted=$hinted extra=$extra saved=$saved",
+                        "hinted=$hinted extra=$extra saved=$saved",
                 )
             }
         }
