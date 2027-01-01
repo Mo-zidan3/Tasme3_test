@@ -16,6 +16,7 @@ import com.iqraa.feature.recite.RecognizerProvider
 import dagger.hilt.android.testing.HiltAndroidRule
 import dagger.hilt.android.testing.HiltAndroidTest
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
@@ -157,6 +158,70 @@ class RecitationFlowInstrumentedTest {
     }
 
     /**
+     * PR 1 (Mo: history contained "0 of 0" sessions): a session in which nothing is recognised
+     * is NEVER written — no checkpoint row, no ended row. Three seconds of silence through the
+     * real pipeline stand in for "the mic heard nothing usable".
+     */
+    @Test
+    fun silentSession_isNeverWrittenToHistory() {
+        hiltRule.inject()
+        runBlocking { sessions.deleteAll() }
+        val fixture = FixtureChunkSource(FloatArray(SILENCE_SAMPLES), trailingSilenceMs = 1_500)
+        testSources.fixture = fixture
+
+        val vm =
+            ReciteFlowViewModel(
+                recognizerProvider = recognizerProvider,
+                pipelineFactory = pipelineFactory,
+                settings = settings,
+                sessions = sessions,
+                chunkSources = testSources,
+                savedStateHandle =
+                    SavedStateHandle(
+                        mapOf(
+                            "surah" to SURAH,
+                            "from" to AYAH,
+                            "to" to AYAH,
+                            "mode" to "tasmee",
+                        ),
+                    ),
+            )
+
+        runBlocking {
+            withTimeout(PREPARE_TIMEOUT_MS) {
+                while (vm.state.value !is ReciteUiState.Session) {
+                    assertTrue("preparation failed: ${vm.state.value}", vm.state.value !is ReciteUiState.ModelError)
+                    delay(POLL_MS)
+                }
+            }
+            vm.start()
+            withTimeout(RUN_TIMEOUT_MS) {
+                while (!fixture.exhausted) delay(POLL_MS)
+                delay(SETTLE_MS)
+            }
+            vm.endSession()
+            withTimeout(END_TIMEOUT_MS) {
+                while (vm.state.value !is ReciteUiState.Ended) delay(POLL_MS)
+            }
+        }
+
+        val ended = vm.state.value as ReciteUiState.Ended
+        assertEquals(
+            "a session without any result must not be saved (sessionId must stay 0)",
+            !ended.summary.hasResults,
+            ended.sessionId == 0L,
+        )
+        val history = runBlocking { sessions.history().first() }
+        assertTrue(
+            "history must never hold an empty session, got ${history.map { it.id to it.countsCorrect }}",
+            history.none { it.isEmptySession() },
+        )
+    }
+
+    private fun com.iqraa.core.data.db.SessionEntity.isEmptySession(): Boolean =
+        countsCorrect + countsClose + countsWrong + countsMissed + countsHinted == 0
+
+    /**
      * Test-seam PCM source (the app's mic equivalent): hands out the fixture chunks in
      * order, then trailing silence (so the segmenter emits the pause-final), then empty —
      * which ends the capture loop exactly like a mic that yields no more data.
@@ -256,6 +321,7 @@ class RecitationFlowInstrumentedTest {
         const val SURAH = 54
         const val AYAH = 10
         const val WORDS_54_10 = 5
+        const val SILENCE_SAMPLES = 48_000 // 3 s at 16 kHz
         const val PREPARE_TIMEOUT_MS = 120_000L
         const val RUN_TIMEOUT_MS = 120_000L
         const val END_TIMEOUT_MS = 30_000L
