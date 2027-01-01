@@ -23,6 +23,7 @@
 -keep class kotlin.collections.MapsKt* { *; }
 -keep class kotlin.collections.CollectionsKt* { *; }
 -keep class kotlin.collections.ArraysKt* { *; }
+-keep class kotlin.text.Charsets { public static final java.nio.charset.Charset US_ASCII; }
 -keep class kotlin.text.StringsKt* { *; }
 -keep class kotlin.io.**Kt* { *; }
 
