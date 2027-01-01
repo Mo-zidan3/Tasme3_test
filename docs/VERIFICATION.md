@@ -351,7 +351,7 @@ Full-text sweep (N() over all 77,881 words):
 distinct normalized forms: 14,636
 forms mapping to >1 distinct original word: 2,771 (18.9% of forms)
 word instances involved in collisions: 53,629 / 77,881 (68.9%)
-top collisions: من ← {مِن, مَن, مِّن, …17 variants}; الله ← {ٱللَّهِ, ٱللَّهُ, ٱللَّهَ};
+top collisions: من ← {مِن, مَن, مِّن, …17 variants}; الله ← {ٱللَّهِ, ٱللَّهُ, ٱللَّهَ};
                  ان ← {إِنَّ, أَن, إِن, أَنَّ…}; في ← {فِى, فِىٓ, فِّى}; ما ← {مَا, مَّا, مَآ}; …
 ayahs identical to another ayah after N(): 275 ayahs in 96 groups (whole Quran; e.g. the 6
   basmala+الم openers 2:1=3:1=29:1=30:1=31:1=32:1; 2:5=31:5; 2:47=2:122; 2:134=2:141; 2:162=3:88)
@@ -1097,3 +1097,30 @@ Other artifacts on the run: `release-outputs` 17954708082, `reports` 17955595225
 phone-mic accuracy gate (≥60 clips/≥3 speakers/FA≤5% — studio evidence stays INDICATIVE);
 Arabic strings UNREVIEWED; D-024 NOT STARTED — Mo's instruction (2027-01-01): phone testing
 first, no new feature work until he finishes.
+
+### V-050 PR 1 — correctness fixes from Mo's phone test (2027-01-01, branch `fix/pr1-correctness`)
+Scope: five defects Mo reported after testing `fe15896` on his phone (English locale, Al-Fatiha,
+tasmee'): RTL order of the Quran text, "1:1 Not recited" rows without the word, "Extra words: 27",
+"0 of 0" history rows, developer text in Settings. Decisions in D-025.
+
+**Local verification (sandbox, Google mirror of Maven Central, JDK 21):**
+- `./gradlew assembleDebug test :core:quran:jacocoTestReport :core:align:jacocoTestReport
+  :app:lintDebug :app:compileDebugAndroidTestKotlin` → BUILD SUCCESSFUL; **127 unit tests, 0 failed**.
+- Coverage gate `scripts/ci_coverage_gate.py 85` → core:quran 93.6 %, core:align 90.7 % (≥85 %).
+- `./gradlew detekt` → BUILD SUCCESSFUL (ceiling 200). ktlint 1.8.0 with the committed baseline →
+  0 violations outside the baseline.
+- New unit test `re-covered matched audio with jittered timestamps is never EXTRA (PR 1 phone
+  regression)` (TrackerFullTest): a FINAL matches 5 words, a partial re-covers the same speech with
+  every timestamp +80 ms → 0 EXTRA (the old key produced 2); a real repeat at a new time → 1 EXTRA.
+  The two frozen V-031 EXTRA tests are unchanged and green.
+
+**INSTRUMENTED (CI-only — no emulator in the sandbox; see the PR's check runs):**
+- New `QuranTextRtlInstrumentedTest` (2 tests): Al-Fatiha 1:1–2 from the asset, rendered inside a
+  forced-LTR parent; asserts paragraph direction RTL, every word to the RIGHT of the next word on
+  its line, first word at the right edge; tasmee' placeholders first from the right.
+- New `silentSession_isNeverWrittenToHistory` (RecitationFlowInstrumentedTest): 3 s of silence
+  through the real pipeline → `Ended.sessionId == 0`, history holds no empty row.
+- New `dao_purgeEmptySessions_removesOnlySessionsWithoutResults` (RoomDbTest).
+
+**Not claimed:** the five fixes are not yet verified on Mo's phone; accuracy remains unproven
+(§13 gate unmet). Design work is NOT in this PR — mockups are delivered separately for approval.
