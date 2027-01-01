@@ -72,8 +72,14 @@ included. CI fails on any `ellipsis` placeholder inside a notices file or THIRD_
 
 ## Amiri Quran font (SIL Open Font License 1.1)
 Amiri Quran from the **Amiri** project by aliftype (https://github.com/aliftype/amiri),
-release 1.003. The full OFL.txt is bundled at `app/src/main/assets/fonts/` (OFL 1.1):
+release 1.003. The full OFL.txt is bundled at `app/src/main/assets/notices/OFL-1.1-AmiriQuran.txt` (OFL 1.1):
 http://scripts.sil.org/OFL
+
+## IBM Plex Sans Arabic (SIL Open Font License 1.1)
+
+Regular and SemiBold are bundled unmodified from
+https://github.com/google/fonts/tree/main/ofl/ibmplexsansarabic.
+The complete copyright and license are in `app/src/main/assets/notices/OFL-1.1-IBMPlexSansArabic.txt`.
 
 ## AndroidX / Compose / Room / DataStore / Hilt / Kotlin / Coroutines (Apache-2.0 / MIT-compatible)
 Licensed under Apache-2.0 (AndroidX, Room, DataStore, Dagger/Hilt) and Apache-2.0

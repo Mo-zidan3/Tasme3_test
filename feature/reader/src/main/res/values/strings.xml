@@ -5,7 +5,10 @@
     <string name="reader_error">The surah list failed to load. Retry?</string>
     <string name="retry">Retry</string>
     <string name="range_picker_title">Choose the ayah range</string>
-    <string name="range_ayahs_fmt">%1$d ayahs</string>
+    <plurals name="range_ayahs">
+        <item quantity="one">%1$d ayah</item>
+        <item quantity="other">%1$d ayahs</item>
+    </plurals>
     <string name="range_from">From ayah</string>
     <string name="range_to">To ayah</string>
     <string name="mode_follow">Follow along</string>

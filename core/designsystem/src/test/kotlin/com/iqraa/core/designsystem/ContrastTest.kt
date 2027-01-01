@@ -9,7 +9,7 @@ import kotlin.math.pow
 /**
  * T9 (B3) accessibility: WCAG 2.1 contrast for the §10.2 feedback palette — COMPUTED from
  * the actual Color values (relative luminance per WCAG definition), not claimed. AA for
- * normal text = 4.5:1 (the palette must pass on BOTH light (white) and dark (#101417)
+ * normal text = 4.5:1 (the palette must pass on BOTH light and dark
  * surfaces: the recite text renders on both).
  */
 class ContrastTest {
@@ -37,7 +37,7 @@ class ContrastTest {
 
     @Test
     fun `light palette meets WCAG AA on the light surface`() {
-        val light = Color(0xFFFCFCFF)
+        val light = LightScheme.surface
         val palette =
             mapOf(
                 "CORRECT" to FeedbackColors.correct,
@@ -54,7 +54,7 @@ class ContrastTest {
 
     @Test
     fun `dark palette meets WCAG AA on the dark surface`() {
-        val dark = Color(0xFF101417)
+        val dark = DarkScheme.surface
         val palette =
             mapOf(
                 "CORRECT" to DarkFeedbackColors.correct,
@@ -66,6 +66,19 @@ class ContrastTest {
         for ((name, color) in palette) {
             val r = ratio(color, dark)
             assertTrue(r >= AA_NORMAL, "$name fails AA on dark surface: $r < $AA_NORMAL")
+        }
+    }
+
+    @Test
+    fun `brand text and button labels meet AA in both themes`() {
+        for (scheme in listOf(LightScheme, DarkScheme)) {
+            with(scheme) {
+                assertTrue(ratio(onPrimary, primary) >= AA_NORMAL)
+                assertTrue(ratio(onSecondaryContainer, secondaryContainer) >= AA_NORMAL)
+                assertTrue(ratio(onSurface, background) >= AA_NORMAL)
+                assertTrue(ratio(onSurfaceVariant, surfaceVariant) >= AA_NORMAL)
+                assertTrue(ratio(primary, surface) >= AA_NORMAL)
+            }
         }
     }
 

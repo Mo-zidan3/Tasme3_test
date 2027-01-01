@@ -2,7 +2,7 @@
 <resources>
     <!-- T8 recite-scoped strings (ar PRIMARY). UNREVIEWED until Mo signs off. -->
     <string name="summary_title">ملخص الجلسة</string>
-    <string name="summary_close_fmt">قريبة من النص: %1$d</string>
+    <string name="summary_close_fmt">غير مؤكدة: %1$d</string>
     <string name="summary_missed_fmt">لم تُقرأ: %1$d</string>
     <string name="summary_wrong_fmt">راجع هذه الكلمة: %1$d</string>
     <string name="summary_hinted_fmt">تلميح: %1$d</string>
@@ -24,7 +24,7 @@
     <string name="flagged_location_fmt">سورة %1$s · الآية %2$d</string>
     <string name="flagged_card_description">%1$s، %2$s، %3$s</string>
     <string name="state_correct">صحيحة</string>
-    <string name="state_close">قريبة من النص</string>
+    <string name="state_close">غير مؤكدة</string>
     <string name="state_wrong">راجع هذه الكلمة</string>
     <string name="state_missed">لم تُقرأ</string>
     <string name="state_hinted">تلميح</string>

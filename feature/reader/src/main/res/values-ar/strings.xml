@@ -5,7 +5,14 @@
     <string name="reader_error">تعذّر تحميل قائمة السور. إعادة المحاولة؟</string>
     <string name="retry">إعادة المحاولة</string>
     <string name="range_picker_title">اختر نطاق الآيات</string>
-    <string name="range_ayahs_fmt">%1$d آية</string>
+    <plurals name="range_ayahs">
+        <item quantity="zero">%1$d آية</item>
+        <item quantity="one">آية واحدة</item>
+        <item quantity="two">آيتان</item>
+        <item quantity="few">%1$d آيات</item>
+        <item quantity="many">%1$d آية</item>
+        <item quantity="other">%1$d آية</item>
+    </plurals>
     <string name="range_from">من الآية</string>
     <string name="range_to">إلى الآية</string>
     <string name="mode_follow">متابعة</string>

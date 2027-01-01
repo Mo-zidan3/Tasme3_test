@@ -59,6 +59,6 @@ class ReaderEmptyStateInstrumentedTest {
 
     private companion object {
         const val TIMEOUT_MS = 30_000L
-        const val ERROR_CARD = "The surah list failed to load. Retry?"
+        const val ERROR_CARD = "تعذّر تحميل قائمة السور. إعادة المحاولة؟"
     }
 }

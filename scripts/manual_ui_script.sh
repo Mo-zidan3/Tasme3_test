@@ -18,7 +18,7 @@ adb exec-out screencap -p > "$EV/M1-launch.png"
 step "M2 onboarding renders (rationale text present in the hierarchy)"
 adb shell uiautomator dump /sdcard/m2.xml >/dev/null 2>&1
 adb pull /sdcard/m2.xml "$EV/M2-onboarding.xml" >/dev/null 2>&1
-grep -q "microphone" "$EV/M2-onboarding.xml" && step "M2 PASS: rationale visible" || step "M2 FAIL: rationale missing"
+grep -q "المايكروفون" "$EV/M2-onboarding.xml" && step "M2 PASS: rationale visible" || step "M2 FAIL: rationale missing"
 
 step "M4 rotation survives (force landscape, dump, restore)"
 adb shell settings put system accelerometer_rotation 0
@@ -26,7 +26,7 @@ adb shell settings put system user_rotation 1
 sleep 2
 adb shell uiautomator dump /sdcard/m4.xml >/dev/null 2>&1
 adb pull /sdcard/m4.xml "$EV/M4-landscape.xml" >/dev/null 2>&1
-grep -q "microphone" "$EV/M4-landscape.xml" && step "M4 PASS: content intact after rotation" || step "M4 FAIL: content lost"
+grep -q "المايكروفون" "$EV/M4-landscape.xml" && step "M4 PASS: content intact after rotation" || step "M4 FAIL: content lost"
 adb shell settings put system user_rotation 0
 
 step "M5 font scale 2.0 renders, then reset"
@@ -39,7 +39,7 @@ adb pull /sdcard/m5.xml "$EV/M5-fontscale2.xml" >/dev/null 2>&1
 # fold of the scrollable column (run 45360782455: header+riwaya visible, body off-screen —
 # content renders, no crash; the pre-permission rationale visibility at 2x is Mo's design
 # call). Criterion: an always-visible onboarding element, case-insensitive.
-grep -qiE "microphone|iqraa" "$EV/M5-fontscale2.xml" \
+grep -qiE "المايكروفون|اقرأ" "$EV/M5-fontscale2.xml" \
   && step "M5 PASS: onboarding renders at 2.0x (rationale body scrolls below the fold)" \
   || step "M5 FAIL at 2.0x"
 adb shell settings put system font_scale 1.0

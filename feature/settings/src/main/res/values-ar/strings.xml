@@ -8,4 +8,7 @@
     <string name="model_title">نموذج التعرّف</string>
     <string name="model_small">الدقيق</string>
     <string name="model_tiny">الوضع الخفيف</string>
+    <string name="language_title">لغة التطبيق</string>
+    <string name="language_arabic">العربية</string>
+    <string name="language_english">English</string>
 </resources>

@@ -19,11 +19,12 @@ QURAN_RESOURCE = REPO / "core" / "quran" / "src" / "main" / "resources" / "quran
 # drift-edited license text (Mo's 3b1da0a: Tanzil 1004 B, OFL 4027 B) hard-fails here.
 CANONICAL_SHA256 = {
     "CC-BY-3.0-Tanzil.txt": "72493509d507314f60c018fd33aa57d9064a0de42be8926745e4953f59925c62",
+    "OFL-1.1-IBMPlexSansArabic.txt": "7e6b2818edbd8f6a01ae80641cc8f16a51080d08fb4e532be3a0b6f74adb07da",
     "OFL-1.1-AmiriQuran.txt": "72de68e5954f4fdd24702292ef5a32f003ca960ec9330dc86e5eefb5dffb9b22",
     "MIT-models.txt": "3a9d79091d3c680c22dfa9af3dc8dfa12e62f6f9eb94bad36361393453a5583c",
     "Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "CC-BY-4.0-tlog.txt": "9ba9550ad48438d0836ddab3da480b3b69ffa0aac7b7878b5a0039e7ab429411",
-    "README.txt": "c67401e86f2802582a4cafdcaeac32d0785d1197bdab3463ea341ffe1089f38e",
+    "README.txt": "c6aa5b1fc8fd444315e4c177d8000242c2e28cf7491ef1ddc5c7c743d74a3b49",
 }
 
 

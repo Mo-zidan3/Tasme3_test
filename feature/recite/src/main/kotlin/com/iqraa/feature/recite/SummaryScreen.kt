@@ -26,6 +26,7 @@ import com.iqraa.core.align.AccuracyGate
 import com.iqraa.core.align.WordState
 import com.iqraa.core.designsystem.FeedbackEncoding
 import com.iqraa.core.designsystem.QuranTextStyle
+import com.iqraa.core.designsystem.quranFontFamily
 
 /**
  * T8/V-048: the §9.6 Summary — «صحيحة: X من Y» headline (X = CORRECT only; Y = expected −
@@ -86,7 +87,7 @@ fun SummaryScreen(
         }
         HorizontalDivider()
         Text(stringResource(R.string.summary_title), style = MaterialTheme.typography.titleMedium)
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(space = 6.dp)) {
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(space = 16.dp)) {
             items(flaggedWords, key = { it.id }) { w ->
                 FlaggedWordCard(
                     word = w,
@@ -120,7 +121,7 @@ private fun FlaggedWordCard(
         Column(Modifier.padding(all = 12.dp)) {
             Text(
                 text = word.text,
-                style = QuranTextStyle.copy(fontSize = 24.sp, lineHeight = 36.sp),
+                style = QuranTextStyle.copy(fontFamily = quranFontFamily(), fontSize = 24.sp, lineHeight = 44.sp),
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(location, style = MaterialTheme.typography.bodyMedium)

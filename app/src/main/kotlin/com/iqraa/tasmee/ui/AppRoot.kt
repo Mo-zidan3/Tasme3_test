@@ -120,6 +120,7 @@ fun AppRoot(
                                     listOf(
                                         "CC-BY-3.0-Tanzil.txt",
                                         "OFL-1.1-AmiriQuran.txt",
+                                        "OFL-1.1-IBMPlexSansArabic.txt",
                                         "MIT-models.txt",
                                         "Apache-2.0.txt",
                                         "CC-BY-4.0-tlog.txt",
@@ -422,6 +423,7 @@ private fun SettingsRoute(
     Column(Modifier.fillMaxSize()) {
         SettingsScreen(
             state = state,
+            onLanguageSelected = viewModel::setLanguage,
             onPresetSelected = viewModel::setPreset,
             onModelSelected = viewModel::setModelOverride,
             modifier = Modifier.weight(1f),

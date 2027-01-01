@@ -14,13 +14,13 @@ import javax.inject.Inject
 data class SettingsUiModel(
     val preset: String,
     val modelOverride: String,
+    val language: String = SettingsRepository.ARABIC,
 )
 
 /**
  * V-048 (issue #11): minimal FUNCTIONING settings — the §9.5 preset choice persists to
  * DataStore and is honored when the next session builds its TrackerConfig (see
- * ReciteFlowViewModel). Language/theme/fontScale controls stay Phase-4 (Mo's language
- * decision is recorded in issue #11 — open).
+ * ReciteFlowViewModel). The language choice takes effect immediately (D-024).
  */
 @HiltViewModel
 class SettingsViewModel
@@ -36,6 +36,11 @@ class SettingsViewModel
 
         init {
             viewModelScope.launch {
+                settings.language.collect { language ->
+                    _state.value = _state.value.copy(language = language)
+                }
+            }
+            viewModelScope.launch {
                 settings.preset.collect { preset ->
                     _state.value = _state.value.copy(preset = preset)
                 }
@@ -45,6 +50,10 @@ class SettingsViewModel
                     _state.value = _state.value.copy(modelOverride = model)
                 }
             }
+        }
+
+        fun setLanguage(language: String) {
+            viewModelScope.launch { settings.setLanguage(language) }
         }
 
         fun setPreset(preset: String) {
