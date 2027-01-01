@@ -1204,3 +1204,44 @@ session only, size cap, empty state) + `observation sink receives every decoded 
 **Not claimed:** the early-reveal bug is STILL PRESENT — the reveal rule is unchanged until Mo
 approves the proposal (D-027). The early-GREEN-at-the-end-of-Al-Fatiha cause is UNKNOWN — nothing is
 guessed; the log captures the evidence from Mo's next session.
+
+### V-053 PR — R1 applied: reveal only CORRECT/HINTED; hint targets the first still-hidden word; CLOSE words listed in the summary (2027-01-01, branch `fix/reveal-r1`)
+Scope: Mo approved R1 (2027-01-01) with two required parts in the same PR — (a) hint targets the
+first STILL-HIDDEN word (PENDING/CLOSE/WRONG/MISSED), (b) the summary lists CLOSE words too through the
+accuracy gate. The two RED repro tests from `repro/tasmee-reveal` come INTO this PR and must turn
+green against the real rule.
+
+**Repro tests — now GREEN against the REAL shared predicate (no mirror):**
+- `absence evidence alone must never reveal a tasmee word`: word 6 (never spoken) lands CLOSE exactly
+  as before (the mechanism assert `assertEquals(CLOSE, skipped)` is unchanged) and
+  `revealedInTasmee()` is FALSE for it. Green.
+- `a single unrelated word must never reveal a tasmee word`: frozen T2a misdecode stream («الصمد»
+  for «الله») lands CLOSE exactly as before; NOT revealed. Green.
+- `only CORRECT and HINTED reveal a tasmee word`: CORRECT+HINTED reveal; CLOSE/WRONG/MISSED/PENDING
+  do not. Green.
+
+**New tests for the two required parts:**
+- (a) `hint targets the first still-hidden word - a CLOSE word before PENDING ones`: one pause-final
+  (بسم interior CORRECT, «الصمد» substituted for «الله» sim 0.4 → CLOSE, الرحمن CORRECT, الرحيم
+  PENDING) → `hint()` reveals الله (the CLOSE word), الرحيم stays PENDING, pointer=2.
+- (a) `hint targets a WRONG word before a PENDING one`: two INDEPENDENT interior low-sim finals
+  (windows [0,2100] and [0,2400]) confirm Conservative-WRONG for الله → `hint()` reveals الله, not
+  the later PENDING word.
+- (b) `FlaggedWordsTest` (2): WRONG+MISSED+CLOSE are all flagged with their RAW states (§15 never
+  rewritten; the gate is render-only); CORRECT/HINTED/PENDING/EXTRA are never flagged.
+- (b) `SummaryAccuracyGateTest` extension: a stored CLOSE flag encodes/labels/explains CLOSE.
+
+**Updated test (behavior change is the APPROVED rule, not a side effect):** `summary semantics -
+CORRECT only in X, HINTED excluded from Y` — the hint now reveals the CLOSE word الله (the old rule
+skipped it and hinted the later PENDING احد; the old comment already claimed الله). The substituted
+word's CLOSE scoring is asserted BEFORE the hint; after the hint close=0 because the CLOSE word
+itself became HINTED (the hint never rewrites other words' scoring).
+
+**Local verification (sandbox, Google mirror, JDK 21):** full CI test command (all modules) → BUILD
+SUCCESSFUL; `assembleDebug` + `:app:compileReleaseSmokeAndroidTestKotlin -PiqraaTestBuildType=releaseSmoke`
+→ BUILD SUCCESSFUL; detekt → BUILD SUCCESSFUL; ktlint 1.8.0 with the committed baseline → 0 violations
+outside the baseline. Strings changed: `explain_close` (ar/en) per D-028's CLOSE-wording rule.
+
+**Not claimed:** the early-GREEN (CORRECT) words at the end of Al-Fatiha are still unexplained —
+waiting for Mo's diagnostics log; nothing related was changed. §13 accuracy gate still unmet; WRONG
+still renders CLOSE everywhere through the shared gate.
