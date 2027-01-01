@@ -18,16 +18,20 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.iqraa.core.align.WordState
 import com.iqraa.core.designsystem.FeedbackEncoding
+import com.iqraa.core.designsystem.QuranTextStyle
 
 /**
  * T8/V-048: the §9.6 Summary — «صحيحة: X من Y» headline (X = CORRECT only; Y = expected −
  * HINTED − optional basmala, computed by the caller), CLOSE reported separately,
  * per-state counts, and the TAPPABLE flagged-words list (§3 F5, §15 WordFlagEntity rows).
- * V-048: the headline is a resource (was hardcoded Arabic); tapping a flagged word
- * reveals its ayah + state (minimal functioning §9.6 "jumps to word").
+ * PR 1: every flagged row shows the WORD (Uthmani, forced RTL), its surah name + ayah and a
+ * localized state label; tapping it explains the state in plain language.
  * No audio, no transcripts — counts and flags only.
  */
 @Suppress("FunctionName") // Compose convention: composables are PascalCase
@@ -68,44 +72,68 @@ fun SummaryScreen(
         HorizontalDivider()
         Text(stringResource(R.string.summary_title), style = MaterialTheme.typography.titleMedium)
         LazyColumn(verticalArrangement = Arrangement.spacedBy(space = 6.dp)) {
-            items(flaggedWords) { w ->
-                val enc = w.encoding()
-                Card(
-                    modifier =
-                        Modifier
-                            .fillMaxWidth()
-                            .clickable { expanded[w.ayah] = !(expanded[w.ayah] ?: false) },
-                ) {
-                    Column(Modifier.padding(all = 12.dp)) {
-                        Row(
-                            Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                        ) {
-                            Text("${w.surah}:${w.ayah}")
-                            Text(
-                                text = "${enc.glyph} ${enc.labelEn}",
-                                color = enc.color,
-                            )
-                        }
-                        if (expanded[w.ayah] == true) {
-                            Text(
-                                text = stringResource(R.string.flagged_ayah_fmt, w.ayah),
-                                style = MaterialTheme.typography.bodyMedium,
-                            )
-                        }
-                    }
-                }
+            items(flaggedWords, key = { it.id }) { w ->
+                FlaggedWordCard(
+                    word = w,
+                    expanded = expanded[w.id] == true,
+                    onToggle = { expanded[w.id] = !(expanded[w.id] ?: false) },
+                )
             }
         }
     }
 }
 
-/** One tappable flagged word (mirrors §15 WordFlagEntity). */
+/** One flagged word: the word, where it is, its state — and a plain explanation on tap. */
+@Suppress("FunctionName") // Compose convention: composables are PascalCase
+@Composable
+private fun FlaggedWordCard(
+    word: FlaggedWord,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val enc = word.encoding()
+    val stateLabel = stringResource(word.state.labelRes())
+    val location = stringResource(R.string.flagged_location_fmt, word.surahName, word.ayah)
+    val cardDescription = stringResource(R.string.flagged_card_description, word.text, location, stateLabel)
+    Card(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onToggle)
+                .semantics { contentDescription = cardDescription },
+    ) {
+        Column(Modifier.padding(all = 12.dp)) {
+            Text(
+                text = word.text,
+                style = QuranTextStyle.copy(fontSize = 24.sp, lineHeight = 36.sp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(location, style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = "${enc.glyph} $stateLabel",
+                color = enc.color,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (expanded) {
+                Text(
+                    text = stringResource(word.state.explanationRes()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+/** One flagged word (mirrors §15 WordFlagEntity plus the Quran text looked up for display). */
 data class FlaggedWord(
     val surah: Int,
     val ayah: Int,
     val text: String,
     val state: WordState,
+    /** position in the session's range-derived word list — the row identity */
+    val id: Int = 0,
+    val surahName: String = "",
 )
 
 /** §10.2 encoding for a flagged word — color + glyph + label, never color-only. */
@@ -118,4 +146,28 @@ internal fun FlaggedWord.encoding(): FeedbackEncoding =
         WordState.HINTED -> FeedbackEncoding.HINTED
         WordState.EXTRA -> FeedbackEncoding.CLOSE
         WordState.PENDING -> FeedbackEncoding.MISSED
+    }
+
+/** §10.2 localized state label (Arabic primary, English secondary — resources, never hardcoded). */
+internal fun WordState.labelRes(): Int =
+    when (this) {
+        WordState.CORRECT -> R.string.state_correct
+        WordState.CLOSE -> R.string.state_close
+        WordState.WRONG -> R.string.state_wrong
+        WordState.MISSED -> R.string.state_missed
+        WordState.HINTED -> R.string.state_hinted
+        WordState.EXTRA -> R.string.state_close
+        WordState.PENDING -> R.string.state_missed
+    }
+
+/** Plain-language explanation of a state, shown when a flagged word is tapped. */
+internal fun WordState.explanationRes(): Int =
+    when (this) {
+        WordState.CORRECT -> R.string.explain_correct
+        WordState.CLOSE -> R.string.explain_close
+        WordState.WRONG -> R.string.explain_wrong
+        WordState.MISSED -> R.string.explain_missed
+        WordState.HINTED -> R.string.explain_hinted
+        WordState.EXTRA -> R.string.explain_close
+        WordState.PENDING -> R.string.explain_missed
     }
