@@ -1,9 +1,14 @@
+import javax.xml.parsers.DocumentBuilderFactory
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
 }
+
+val smokeClass = "com.iqraa.app.ReleaseSmokeInstrumentedTest"
+val smokeFilter = providers.gradleProperty("android.testInstrumentationRunnerArguments.class")
 
 android {
     namespace = "com.iqraa.tasmee"   // §4: dev placeholder; Play release blocker — Mo must supply final id (§18)
@@ -97,7 +102,7 @@ android {
     // releaseSmoke inherits release settings, not debug's native source set. The CI
     // emulator needs the same pinned x86_64 recognizer libraries as debug. Only
     // connected tests use them. Phone kits and the shipping release stay unchanged.
-    if (gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("connected") }) {
+    if (smokeFilter.orNull == smokeClass) {
         sourceSets.getByName("releaseSmoke").jniLibs.srcDir("src/debug/jniLibs")
     }
 
@@ -190,4 +195,34 @@ dependencies {
 
 tasks.withType<Test> {
     useJUnitPlatform()
+}
+
+// Some AGP runs exit zero even when instrumentation dies before starting a test.
+// Inspect this variant's fresh JUnit output. A debug logcat line can be stale.
+if (smokeFilter.orNull == smokeClass) {
+    val smokeResults = layout.buildDirectory.dir("outputs/androidTest-results/connected/releaseSmoke")
+    tasks.matching { it.name == "connectedReleaseSmokeAndroidTest" }.configureEach {
+        doLast {
+            val reports = smokeResults.get().asFile.listFiles().orEmpty().filter {
+                it.name.startsWith("TEST-") && it.extension == "xml"
+            }
+            check(reports.isNotEmpty()) { "No releaseSmoke JUnit results" }
+            val parser = DocumentBuilderFactory.newInstance().apply {
+                setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            }.newDocumentBuilder()
+            for (report in reports) {
+                val xml = parser.parse(report)
+                val cases = xml.getElementsByTagName("testcase")
+                val decoded = (0 until cases.length).any { index ->
+                    val attrs = cases.item(index).attributes
+                    attrs.getNamedItem("classname")?.nodeValue == smokeClass &&
+                        attrs.getNamedItem("name")?.nodeValue == "releaseSmoke_minifiedBuild_decodes_fixture"
+                }
+                check(decoded && listOf("failure", "error", "skipped").all { xml.getElementsByTagName(it).length == 0 }) {
+                    "Missing or unsuccessful minified decode in ${report.name}: ${xml.documentElement.textContent.trim().take(500)}"
+                }
+                logger.lifecycle("Verified minified recognizer decode in ${report.name}")
+            }
+        }
+    }
 }
