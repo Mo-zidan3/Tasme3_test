@@ -8,6 +8,8 @@ import com.iqraa.core.align.TasmeeSummary
 import com.iqraa.core.align.TrackerConfig
 import com.iqraa.core.align.TrackerUpdate
 import com.iqraa.core.align.WordState
+import com.iqraa.core.align.revealedInTasmee
+import com.iqraa.core.align.stillHiddenInTasmee
 import com.iqraa.core.data.SessionRepository
 import com.iqraa.core.data.db.SessionEntity
 import com.iqraa.core.data.db.WordFlagEntity
@@ -190,12 +192,14 @@ class ReciteFlowViewModel
             recite?.pause(reason)
         }
 
-        /** §10.3: the tasmee' hint (HINTED terminal). */
+        /** §10.3, D-028 (a): the tasmee' hint (HINTED terminal) — targets the FIRST
+         *  still-hidden word (PENDING, CLOSE, WRONG or MISSED), not merely the first
+         *  PENDING one; the diagnostics index mirrors the tracker's own target. */
         fun hint() {
             val u = pipeline?.session?.updates?.value
             val idx =
                 (0 until expected.size).firstOrNull {
-                    (u?.states?.get(it) ?: WordState.PENDING) == WordState.PENDING
+                    (u?.states?.get(it) ?: WordState.PENDING).stillHiddenInTasmee
                 }
             if (idx != null) {
                 diagnostics.hint(idx, expectedEntries.getOrNull(idx)?.display.orEmpty())
@@ -279,7 +283,7 @@ class ReciteFlowViewModel
                     val current = _state.value
                     if (current is ReciteUiState.Session) {
                         logStateChanges(u)
-                        // tasmee' placeholders reveal as words reach CORRECT/CLOSE (§9.6)
+                        // tasmee' placeholders reveal as words reach CORRECT/HINTED (D-028 R1)
                         _state.value =
                             current.copy(
                                 states = renderStates(expected.size, u),
@@ -339,8 +343,10 @@ class ReciteFlowViewModel
         private fun revealed(e: ExpectedWord): Boolean {
             val update = pipeline?.session?.updates?.value ?: return false
             val s = update.states[e.index] ?: WordState.PENDING
-            // §9.6: hidden words revealed on CORRECT or CLOSE (lenient reveal, honest scoring)
-            return s == WordState.CORRECT || s == WordState.CLOSE
+            // D-028 (R1): revealed only on CORRECT (positive confirmation) or HINTED (the
+            // hint). CLOSE/WRONG/MISSED/PENDING keep their placeholder — absence evidence
+            // or an unrelated word never reveals a word (no thresholds involved).
+            return s.revealedInTasmee()
         }
 
         private fun renderStates(
@@ -386,22 +392,15 @@ class ReciteFlowViewModel
                 deviceNote = null,
             )
 
-        /** §9.6 flagged list = WRONG + MISSED words. */
-        private fun flagsFor(update: TrackerUpdate?): List<WordFlagEntity> {
-            if (update == null) return emptyList()
-            return update.states
-                .filterValues { it == WordState.WRONG || it == WordState.MISSED }
-                .keys
-                .map { idx ->
-                    WordFlagEntity(
-                        sessionId = sessionId,
-                        globalWordIndex = idx,
-                        surah = surah,
-                        ayah = expected.getOrNull(idx)?.ayah ?: fromAyah,
-                        state = update.states[idx]?.name ?: WordState.PENDING.name,
-                    )
-                }
-        }
+        /** §9.6 flagged list — see [deriveFlaggedWords] (D-028 b: CLOSE included). */
+        private fun flagsFor(update: TrackerUpdate?): List<WordFlagEntity> =
+            deriveFlaggedWords(
+                states = update?.states ?: emptyMap(),
+                sessionId = sessionId,
+                surah = surah,
+                fromAyah = fromAyah,
+                expected = expected,
+            )
 
         private companion object {
             const val DEFAULT_SURAH = 1
@@ -424,9 +423,35 @@ internal fun toExpectedWords(entries: List<ExpectedWordEntry>): List<ExpectedWor
     entries.mapIndexed { i, e -> ExpectedWord(i, e.surah, e.ayah, e.text, e.optionalPrefix) }
 
 /**
+ * §9.6 flagged list = WRONG + MISSED + CLOSE words (D-028 b, approved by Mo 2027-01-01:
+ * the summary must list CLOSE words too, so every word that stayed hidden is visible).
+ * The stored [WordFlagEntity.state] keeps the RAW tracker state — §15 data is never
+ * rewritten; the summary renders it through the shared AccuracyGate like every flag.
+ */
+internal fun deriveFlaggedWords(
+    states: Map<Int, WordState>,
+    sessionId: Long,
+    surah: Int,
+    fromAyah: Int,
+    expected: List<ExpectedWord>,
+): List<WordFlagEntity> =
+    states
+        .filterValues { it == WordState.WRONG || it == WordState.MISSED || it == WordState.CLOSE }
+        .keys
+        .map { idx ->
+            WordFlagEntity(
+                sessionId = sessionId,
+                globalWordIndex = idx,
+                surah = surah,
+                ayah = expected.getOrNull(idx)?.ayah ?: fromAyah,
+                state = states[idx]?.name ?: WordState.PENDING.name,
+            )
+        }
+
+/**
  * §10.3 display words (Uthmani) derived from the same entries list [expected] was built
- * from. Tasmee' mode reveals only words the caller's [revealed] predicate accepts (§9.6:
- * CORRECT/CLOSE); everything else renders as [placeholder] — no letter/length hints.
+ * from. Tasmee' mode reveals only words the caller's [revealed] predicate accepts (D-028
+ * R1: CORRECT/HINTED); everything else renders as [placeholder] — no letter/length hints.
  *
  * Size and index agreement between the two lists is asserted on EVERY call: a mismatch is
  * a wiring bug and fails LOUDLY — never a silent fallback, because rendering a wrong
