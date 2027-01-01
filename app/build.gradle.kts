@@ -94,6 +94,13 @@ android {
         }
     }
 
+    // releaseSmoke inherits release settings, not debug's native source set. The CI
+    // emulator needs the same pinned x86_64 recognizer libraries as debug. Only
+    // connected tests use them. Phone kits and the shipping release stay unchanged.
+    if (gradle.startParameter.taskNames.any { it.substringAfterLast(':').startsWith("connected") }) {
+        sourceSets.getByName("releaseSmoke").jniLibs.srcDir("src/debug/jniLibs")
+    }
+
     // T10 (V-045): AGP creates ONE androidTest variant, attached to testBuildType
     // (default "debug"). The discovery run 45362653080 proved a custom build type gets NO
     // *AndroidTest* tasks of its own. CI re-points the androidTest variant at releaseSmoke
