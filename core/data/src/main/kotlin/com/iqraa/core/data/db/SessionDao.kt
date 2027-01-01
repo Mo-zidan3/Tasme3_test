@@ -47,8 +47,29 @@ data class WordFlagEntity(
 /** DAO for sessions + checkpoints (§11: write after each FINAL observation). */
 @Dao
 interface SessionDao {
+    companion object {
+        /**
+         * PR 1 (Mo, 2027-01-01: history showed "0 of 0" sessions): a session row in which no
+         * expected word received any result is never kept. The recite flow no longer writes
+         * such rows; this purge removes the ones written before that rule, and runs when the
+         * database opens (AppModule).
+         */
+        const val PURGE_EMPTY_SESSIONS_SQL =
+            "DELETE FROM sessions WHERE countsCorrect = 0 AND countsClose = 0 AND countsWrong = 0 " +
+                "AND countsMissed = 0 AND countsHinted = 0"
+
+        /** Flags may only belong to an existing session (defensive hygiene after the purge). */
+        const val PURGE_ORPHAN_FLAGS_SQL = "DELETE FROM word_flags WHERE sessionId NOT IN (SELECT id FROM sessions)"
+    }
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSession(session: SessionEntity): Long
+
+    @Query(PURGE_EMPTY_SESSIONS_SQL)
+    suspend fun deleteEmptySessions(): Int
+
+    @Query(PURGE_ORPHAN_FLAGS_SQL)
+    suspend fun deleteOrphanWordFlags(): Int
 
     @Query("SELECT * FROM sessions WHERE id = :id")
     suspend fun sessionById(id: Long): SessionEntity?
@@ -61,7 +82,11 @@ interface SessionDao {
     fun history(): Flow<List<SessionEntity>>
 
     @Query("UPDATE sessions SET endedAt = :endedAt, durationMs = :durationMs WHERE id = :id")
-    suspend fun closeSession(id: Long, endedAt: Long, durationMs: Long)
+    suspend fun closeSession(
+        id: Long,
+        endedAt: Long,
+        durationMs: Long,
+    )
 
     @Query("DELETE FROM sessions WHERE id = :id")
     suspend fun deleteSession(id: Long)
@@ -80,7 +105,10 @@ interface SessionDao {
 
     /** Atomic checkpoint: session counts + flagged words in one transaction. */
     @Transaction
-    suspend fun checkpoint(session: SessionEntity, flags: List<WordFlagEntity>): Long {
+    suspend fun checkpoint(
+        session: SessionEntity,
+        flags: List<WordFlagEntity>,
+    ): Long {
         val id = upsertSession(session)
         val withId = flags.map { it.copy(sessionId = if (it.sessionId == 0L) id else it.sessionId) }
         clearWordFlags(id)

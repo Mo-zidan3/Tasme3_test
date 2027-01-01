@@ -42,4 +42,11 @@ class SessionRepository(
     suspend fun deleteSession(id: Long) = dao.deleteSession(id)
 
     suspend fun deleteAll() = dao.deleteAllSessions()
+
+    /** PR 1: removes sessions without any tracked result (never kept) + orphan flags. */
+    suspend fun purgeEmptySessions(): Int {
+        val removed = dao.deleteEmptySessions()
+        dao.deleteOrphanWordFlags()
+        return removed
+    }
 }
