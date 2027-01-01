@@ -237,7 +237,7 @@ assets/models           45.38      51.7%   (55.6 MB uncompressed: small 36.08 + 
 lib arm64 .so           27.64      31.5%   (onnxruntime 22.25 + sherpa-jni 5.37 + 2 androidx stubs)
 classes*.dex            14.07      16.0%   (debug dex; R8 release will shrink)
 assets/notices           0.02
-assets/fonts             0.08  (AmiriQuran.ttf 0.13 MB uncompressed)
+assets/fonts             0.08      (AmiriQuran.ttf 0.13 MB uncompressed)
 res/ + root              0.57
 TOTAL                   87.75 MB debug APK (uncompressed-ARSCLib; AAB differs — see below)
 ```
