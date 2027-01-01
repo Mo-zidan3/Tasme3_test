@@ -206,6 +206,14 @@ if (smokeFilter.orNull == smokeClass) {
             val reports = smokeResults.get().asFile.listFiles().orEmpty().filter {
                 it.name.startsWith("TEST-") && it.extension == "xml"
             }
+            // Gradle may return success even for a crashed runner. Include the
+            // emulator's exception in CI so an early failure is diagnosable.
+            if (System.getenv("GITHUB_ACTIONS") == "true" && reports.any { "testRunFailed" in it.readText() }) {
+                val crash = ProcessBuilder("adb", "logcat", "-b", "crash", "-d", "-t", "60", "AndroidRuntime:E", "*:S")
+                    .redirectErrorStream(true).start()
+                logger.error(crash.inputStream.bufferedReader().use { it.readText() })
+                crash.waitFor()
+            }
             check(reports.isNotEmpty()) { "No releaseSmoke JUnit results" }
             val parser = DocumentBuilderFactory.newInstance().apply {
                 setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
