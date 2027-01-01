@@ -8,5 +8,4 @@
     <string name="model_title">Recognition model</string>
     <string name="model_small">Accurate</string>
     <string name="model_tiny">Light mode</string>
-    <string name="settings_language_note">The app language follows your device language (Arabic when your device is Arabic). Forcing Arabic regardless of device language is a pending product decision.</string>
 </resources>

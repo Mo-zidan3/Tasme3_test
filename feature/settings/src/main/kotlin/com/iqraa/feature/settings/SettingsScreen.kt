@@ -15,8 +15,9 @@ import androidx.compose.ui.unit.dp
 /**
  * F6 Settings — §10.1. V-048: minimal FUNCTIONING controls (was the stub with the
  * hardcoded «الإعدادات» title): the §9.5 preset (persisted to DataStore, honored by the
- * next session's TrackerConfig) and the bundled-model choice. Language/theme/fontScale
- * stay Phase-4 (Mo's locale-default decision recorded in issue #11).
+ * next session's TrackerConfig) and the bundled-model choice. Language, theme, font size
+ * and the rest of §10.1 arrive with the design-system PR (D-024). Developer notes never
+ * appear in the UI (PR 1).
  */
 @Suppress("FunctionName") // Compose convention
 @Composable
@@ -64,11 +65,6 @@ fun SettingsScreen(
                 label = { Text(stringResource(R.string.model_tiny)) },
             )
         }
-        Text(
-            stringResource(R.string.settings_language_note),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(top = 24.dp),
-        )
     }
 }
 

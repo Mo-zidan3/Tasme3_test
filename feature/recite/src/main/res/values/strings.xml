@@ -19,5 +19,18 @@
     <string name="hint_button">Hint</string>
     <string name="resync_cancel">Close</string>
     <string name="summary_headline_fmt">Correct: %1$d of %2$d</string>
-    <string name="flagged_ayah_fmt">Ayah %1$d</string>
+
+    <!-- PR 1: flagged words carry the word, its location and a localized state + explanation. -->
+    <string name="flagged_location_fmt">Surah %1$s · Ayah %2$d</string>
+    <string name="flagged_card_description">%1$s, %2$s, %3$s</string>
+    <string name="state_correct">Correct</string>
+    <string name="state_close">Close to the text</string>
+    <string name="state_wrong">Please review this word</string>
+    <string name="state_missed">Not recited</string>
+    <string name="state_hinted">Hint</string>
+    <string name="explain_correct">Recited as written.</string>
+    <string name="explain_close">We heard a similar word but cannot confirm it matches the text.</string>
+    <string name="explain_wrong">What we heard differs from the text. Please review this word.</string>
+    <string name="explain_missed">We did not hear this word during the recitation.</string>
+    <string name="explain_hinted">Revealed with the hint button. It is not counted in the score.</string>
 </resources>

@@ -19,5 +19,18 @@
     <string name="hint_button">تلميح</string>
     <string name="resync_cancel">إغلاق</string>
     <string name="summary_headline_fmt">صحيحة: %1$d من %2$d</string>
-    <string name="flagged_ayah_fmt">الآية %1$d</string>
+
+    <!-- PR 1: الكلمات المعلَّمة تعرض الكلمة وموضعها وحالتها بشرح بلغة بسيطة. -->
+    <string name="flagged_location_fmt">سورة %1$s · الآية %2$d</string>
+    <string name="flagged_card_description">%1$s، %2$s، %3$s</string>
+    <string name="state_correct">صحيحة</string>
+    <string name="state_close">قريبة من النص</string>
+    <string name="state_wrong">راجع هذه الكلمة</string>
+    <string name="state_missed">لم تُقرأ</string>
+    <string name="state_hinted">تلميح</string>
+    <string name="explain_correct">قُرئت كما هي في النص.</string>
+    <string name="explain_close">سمعنا كلمة قريبة، لكن لا يمكننا تأكيد مطابقتها للنص.</string>
+    <string name="explain_wrong">الذي سمعناه يختلف عن النص. راجع هذه الكلمة من فضلك.</string>
+    <string name="explain_missed">لم نسمع هذه الكلمة أثناء التلاوة.</string>
+    <string name="explain_hinted">أُظهرت بزر التلميح، ولا تُحسب ضمن النتيجة.</string>
 </resources>
