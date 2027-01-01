@@ -19,14 +19,14 @@ Take `Mo-zidan3/Tasme3_test` (Iqraa / «اقرأ», `com.iqraa.tasmee`, free ful
 - **Round-3 mockup fixes delivered and APPROVED by Mo** (2027-01-01): placeholder cross-line overlap, current-word highlight, summary labels, ring caption, settings split, diagnostics privacy text + file icon, home/history overflows, snackbar position. Mo's implementation notes for the design PRs: Android plurals for ayah counts (٣–١٠ آيات، ١١+ آية); CLOSE wording = "we could not confirm it matches" (never "nearly correct"); comfortable spacing between ayah blocks in the summary review card.
 
 ## What is OPEN
-- **The R1 PR (`fix/reveal-r1`)** — CI to 5/5 green + Mo's merge; APK artifact link from the release job for Mo's phone re-test.
+- **The R1 PR (`fix/reveal-r1`, PR #24)** — **CI 5/5 GREEN on the final head `3cdf01d`** (run 53141020081, event pull_request, label present: secrets-scan, build, release, instrumented 27, instrumented 35 all success). APK for Mo's phone re-test: artifact `app-release-smoke.apk` id 18401583486 on that run. Awaiting Mo's merge.
 - **Early-GREEN (CORRECT) words at the end of Al-Fatiha — UNEXPLAINED**: Mo sends a diagnostics log (the PR #23 share button); analyze it BEFORE changing anything related. No guessing.
 - **Design implementation PRs (after the R1 PR merges), one PR each in this order:** 1 design system + D-024 Arabic default with ar/en switch → 2 recitation screen (incl. the tasmee' hidden-current-word test Mo required) → 3 home + range setup → 4 summary + history → 5 settings + about + onboarding → 6 diagnostics export (size-capped local log, zip via system share sheet, optional session audio OFF by default, no new permissions). Keep the diagnostics share button working throughout.
 - §13 accuracy gate (≥60 held-out phone clips) — NOT met; accuracy is not proven; WRONG renders CLOSE everywhere via the shared `AccuracyGate`.
 - Arabic strings review; `.env` history decision; release keystore/distribution decisions (unchanged).
 
 ## Next 3 Actions
-1. Watch the `fix/reveal-r1` PR's CI; when green, give Mo the run/APK link — he merges and re-tests tasmee' (hidden words must stay hidden now; CLOSE words listed in the summary).
+1. Mo merges PR #24 (CI 5/5 green, run 53141020081) and re-tests tasmee' on his phone with the `app-release-smoke.apk` artifact — hidden words must stay hidden now; CLOSE words listed in the summary.
 2. Analyze the diagnostics log Mo sends (early-GREEN words) — BEFORE touching anything related.
 3. Start design PR #1: design system + D-024 Arabic default with ar/en switch (mockups approved; apply Mo's three implementation notes).
 
