@@ -19,10 +19,15 @@ import kotlinx.coroutines.flow.StateFlow
  * The recognizer is behind [RecitationRecognizer] (fake-able in tests). After each FINAL
  * observation a [checkpoint] snapshot is emitted (§11: partial summary survives process death;
  * no audio/transcripts persisted).
+ *
+ * [observationSink], when set, receives every decoded [Observation] BEFORE the tracker —
+ * the text-only diagnostics log (Mo's phone-test aid, 2027-01-01). Default null: no
+ * behavior change for every existing caller.
  */
 class ReciteSession(
     private val recognizer: RecitationRecognizer,
     private val tracker: RecitationTracker,
+    private val observationSink: ((Observation) -> Unit)? = null,
 ) {
     /** Latest tracker snapshot for the UI (§6.3 StateFlow contract — host-side). */
     private val _updates = MutableStateFlow<TrackerUpdate?>(null)
@@ -92,6 +97,7 @@ class ReciteSession(
                 isFinal = isFinal,
                 modelRev = recognizer.info.id,
             )
+        observationSink?.invoke(obs)
         val update = tracker.onObservation(obs)
         _updates.value = update
         if (isFinal) {
