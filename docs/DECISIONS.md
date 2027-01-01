@@ -126,9 +126,9 @@ verified against the value published by services.gradle.org for 9.9.2 (docs/VERI
     reciting الرحيم yields CLOSE for the first + CORRECT for the second); the tracker prefers
     whatever maximizes total alignment score — no special-casing.
   - Absence evidence (expected skipped inside a matched span) counts ONLY toward MISSED
-  (≥2 independent), never toward WRONG — a skip is not a misrecitation (bug fixed, V-021).
+    (≥2 independent), never toward WRONG — a skip is not a misrecitation (bug fixed, V-021).
   - An all-EXTRA observation (repeat behind window / ta'awwudh) records EXTRA stats and feeds the
-  lost timer (not discarded) (bug fixed, V-021).
+    lost timer (not discarded) (bug fixed, V-021).
   - Boundary exclusion: pause-FINALs relax interiority per §9.2 (verified by test); partials keep it.
 - Wrong-word and missed-skip tests require CONTEXT words: an isolated single wrong word is
   legitimately discarded by the semi-global free-edge (score ≤ 0 → pure EXTRA). Recorded as
@@ -351,3 +351,35 @@ requires Mo's written acceptance of the §13 evidence file; both paths are pinne
 (`AccuracyGateTest`: unmet + met; `SummaryAccuracyGateTest`: the summary renders CLOSE for a
 stored WRONG flag). No §9 threshold, preset, independence rule or default changed; no string
 resources changed (the WRONG strings stay for the met-gate future).
+
+## D-027 — text-only session diagnostics log + the OPEN tasmee' reveal rule (2027-01-01) [log APPLIED; reveal rule PENDING Mo]
+
+Mo's phone test (tasmee', Al-Fatiha) showed words revealed before being recited. Code reading + two RED
+repro tests (held locally on `repro/tasmee-reveal`, NOT on any pushed branch until the rule is approved —
+they must not fail CI) confirm two mechanisms, both landing on `WordState.CLOSE`, which today's reveal
+predicate (`ReciteFlowViewModel.revealed`: CORRECT || CLOSE) reveals:
+1. **ABSENCE evidence** sets seen=true (`addAbsence`) → CLOSE until MISSED is confirmed (≥2 independent
+   absences AND pointer ≥3 beyond) — a never-spoken word shows CLOSE first, and a MISSED word whose
+   pointer has not advanced 3 past is downgraded to CLOSE.
+2. **A low-sim substitution** (an unrelated word or a fragment — the aligner prefers substituting over
+   skip+extra) adds ONE interior vote; Conservative-WRONG needs 2, so a single garbage vote lands CLOSE.
+
+Early GREEN (CORRECT) words near the end of Al-Fatiha are NOT explained by either mechanism — the
+diagnostics log exists to capture the real cause from Mo's next session; no guess is recorded here.
+
+**The log (APPLIED):** `SessionDiagnosticsLog` (feature:recite @Singleton) records per session (the
+LAST session only, size-capped 256k chars): every decoded window (kind, start/end, recognized words
+with timestamps) through a new optional `ReciteSession.observationSink` hook (null default — every
+existing caller unchanged), every word-state change (diffed in the ViewModel), hint markers and the
+end summary. TEXT ONLY — no audio, no PCM, no INTERNET permission anywhere; exported via the system
+share sheet (FileProvider over a cacheDir .txt, temporary read grant, no new permissions) from a
+Settings row. No §9 threshold/preset/default changed; the tracker and the reveal rule are untouched.
+
+**The reveal rule (PENDING Mo's written approval — nothing changed yet):** PROPOSED — reveal a tasmee'
+word only when the tracker marks it CORRECT (its own audio matched at ≥ τ_correct) or HINTED; CLOSE
+never reveals (neither from absence nor from a substitution — an unrelated word or a fragment), so a
+wrong or missed word stays hidden until recited properly or hinted. Trade-off: a genuinely-close
+recitation (sim between τ_wrong and τ_correct) also stays hidden until recited properly or hinted —
+stricter than "the word itself was spoken", but unambiguous and threshold-free. ALTERNATIVE (R2), if
+Mo prefers lenient: also reveal CLOSE backed by ≥1 POSITIVE match vote at sim ≥ τ_wrong — requires a
+new per-word positive-evidence flag in the tracker API (absence never sets it).
