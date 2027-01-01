@@ -96,6 +96,7 @@ android {
             // reach it). AGP 9 exposes a val MutableList<File> — elements must be Files
             // (run 45369846137: 'val cannot be reassigned' on the String +=).
             testProguardFiles += file("smoke-test-proguard.pro")
+            proguardFiles("smoke-runner.pro")
         }
     }
 
