@@ -747,7 +747,7 @@ use" — recorded verbatim in eval/data/PROVENANCE.md (the authorization of reco
   outliers are explained by (a) ayah repetition (Ezz) and (b) hadr-fast pace (Al-Dossary) —
   the model's weak spot on fast recitation, which the §13 phone gate must re-test on real
   hardware. FA 6.2% is bag-level, NOT the app's session EXTRA rate. These numbers do NOT
-  certify phone-mic behavior (INDICATIVE label, subset + scoring space stated).
+certify phone-mic behavior (INDICATIVE label, subset + scoring space stated).
 
 ### V-039 T4+T5 verified on-device — run 45079074846 (21c93ca): ALL 5 JOBS GREEN (2026-11-22)
 Instrumented per-test outcomes (artifacts, both floors, 5 tests each):
@@ -1124,3 +1124,18 @@ tasmee'): RTL order of the Quran text, "1:1 Not recited" rows without the word, 
 
 **Not claimed:** the five fixes are not yet verified on Mo's phone; accuracy remains unproven
 (§13 gate unmet). Design work is NOT in this PR — mockups are delivered separately for approval.
+
+**CI cycle 1 (run 53100610151): secrets-scan, build, release GREEN; instrumented API 27+35 RED.**
+Root cause (found from Mo's screenshot of the failed step + code review): the pre-existing
+`EndToEndJourneyInstrumentedTest.fullJourney_grantToRangeToReciteToSummaryToHistory`
+asserted the PRE-D-025 behaviour — end a silent (emulator-mic) session → the
+«Correct: 0 of N» summary screen appears → the History tab holds the persisted "1:1–7"
+row. PR 1 fix 3 (D-025, Mo-approved) makes an empty session NEVER save: the
+empty-session dialog + «Go back» appears instead and history stays empty, so the test's
+waitUntil timed out deterministically on both API floors. Fixed in the same PR by
+updating the journey test to assert the APPROVED semantics: the empty-session dialog
+appears after End; the old "0 of N" summary must NOT appear; Go back → reader; the
+History tab shows the empty state and no session row. Not a weakening — the assertions
+now verify Mo's reported defect is fixed end-to-end, and the with-results §15 write stays
+proven by `recitation_fixtureThroughRealAssembly_…` (repository level) plus
+`dao_roundTrip_checkpoint_and_history`.
